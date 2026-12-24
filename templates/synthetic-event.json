@@ -1,0 +1,7 @@
+{
+  "event_type": "synthetic_connection_observation",
+  "srcip": "198.51.100.25",
+  "destination": "demo-endpoint",
+  "message": "Synthetic CTI correlation test event",
+  "note": "This is sample data for a controlled lab; actual Wazuh alert field names depend on decoder/rule and installed version."
+}

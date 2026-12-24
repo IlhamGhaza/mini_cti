@@ -1,0 +1,415 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+import { FileUp, Upload } from "lucide-react";
+import { StatusBadge, formatLocalTime } from "@/components/Badges";
+
+interface IngestionRunSummary {
+  id: string;
+  filename: string;
+  format: string;
+  status: string;
+  acceptedCount: number;
+  duplicateCount: number;
+  rejectedCount: number;
+  startedAt: string;
+  finishedAt: string | null;
+}
+
+interface IngestionRunDetail extends IngestionRunSummary {
+  items: Array<{
+    id: string;
+    rowNumber: number;
+    rawValue: string;
+    rowStatus: string;
+    errorMessage: string | null;
+    indicator: { id: string; type: string; value: string; status: string } | null;
+  }>;
+}
+
+const SAMPLE_JSON = JSON.stringify(
+  [
+    {
+      type: "ipv4",
+      value: "198.51.100.25",
+      source: "Challenge Simulation Feed",
+      confidence: 85,
+      severity: "high",
+      status: "active",
+      notes: "Duplicate test against seeded IP",
+    },
+    {
+      type: "ipv4",
+      value: "203.0.113.44",
+      source: "Challenge Simulation Feed",
+      confidence: 75,
+      severity: "medium",
+      status: "active",
+      notes: "RFC 5737 TEST-NET-3 synthetic IP",
+    },
+    {
+      type: "sha256",
+      value: "not-a-valid-sha256-hash",
+      source: "Challenge Simulation Feed",
+      confidence: 50,
+      severity: "low",
+    },
+  ],
+  null,
+  2
+);
+
+const SAMPLE_CSV = `type,value,source,confidence,severity,status,notes
+ipv4,198.51.100.25,Challenge Simulation Feed,85,high,active,Existing seeded IP (duplicate)
+domain,sim-c2.example,Challenge Simulation Feed,70,medium,active,RFC 2606 reserved example domain
+md5,zzzz_invalid_md5,Challenge Simulation Feed,40,low,active,Malformed MD5 for rejection test`;
+
+export default function IngestionsPage() {
+  const [runs, setRuns] = useState<IngestionRunSummary[]>([]);
+  const [selectedRun, setSelectedRun] = useState<IngestionRunDetail | null>(null);
+  const [format, setFormat] = useState<"json" | "csv">("json");
+  const [filename, setFilename] = useState("sample-iocs.json");
+  const [content, setContent] = useState("");
+  const [defaultSource, setDefaultSource] = useState("Challenge Simulation Feed");
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadRuns = useCallback(async () => {
+    const res = await fetch("/api/ingestions", { cache: "no-store" });
+    if (res.ok) {
+      const json = await res.json();
+      setRuns(json.items);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadRuns();
+  }, [loadRuns]);
+
+  async function inspectRun(id: string) {
+    const res = await fetch(`/api/ingestions/${id}`, { cache: "no-store" });
+    if (res.ok) {
+      setSelectedRun(await res.json());
+    }
+  }
+
+  async function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setFilename(file.name);
+    setFormat(file.name.toLowerCase().endsWith(".csv") ? "csv" : "json");
+    setContent(await file.text());
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setSubmitting(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/ingestions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          filename,
+          format,
+          content,
+          defaultSourceName: defaultSource,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setError(json.message ?? "Ingestion failed.");
+      } else {
+        setSelectedRun(json);
+        await loadRuns();
+      }
+    } catch {
+      setError("Network error while running ingestion.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="pb-4 border-b border-[#E2E8F0]">
+        <h1 className="text-2xl font-semibold tracking-tight text-[#0F172A]">
+          Threat Intelligence Ingestion
+        </h1>
+        <p className="text-sm text-[#475569] mt-1">
+          Import IOCs from JSON or CSV with deterministic normalization, deduplication, and row-level error reporting.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 xl:grid-cols-5 gap-6">
+        {/* Upload / Paste Form */}
+        <section className="xl:col-span-2 surface-card p-4 space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-[#0F172A]">
+              Import Indicators
+            </h2>
+            <div className="flex gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setFormat("json");
+                  setFilename("sample-mixed.json");
+                  setContent(SAMPLE_JSON);
+                }}
+                className="btn-secondary px-2 py-1 text-[11px]"
+              >
+                Load Sample JSON
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setFormat("csv");
+                  setFilename("sample-mixed.csv");
+                  setContent(SAMPLE_CSV);
+                }}
+                className="btn-secondary px-2 py-1 text-[11px]"
+              >
+                Load Sample CSV
+              </button>
+            </div>
+          </div>
+
+          {error && (
+            <div
+              role="alert"
+              className="px-3 py-2 text-xs rounded bg-red-50 border border-red-200 text-red-800"
+            >
+              {error}
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit} className="space-y-3">
+            <div>
+              <label
+                htmlFor="file-upload"
+                className="block text-xs font-medium text-[#334155] mb-1"
+              >
+                Upload JSON or CSV File
+              </label>
+              <label
+                htmlFor="file-upload"
+                className="flex items-center justify-center gap-2 px-3 py-3 border border-dashed border-[#94A3B8] rounded-md bg-[#F8FAFC] hover:bg-[#F1F5F9] cursor-pointer text-xs text-[#334155]"
+              >
+                <Upload className="w-4 h-4 text-[#1E40AF]" aria-hidden="true" />
+                <span>Choose .json or .csv file (or paste below)</span>
+              </label>
+              <input
+                id="file-upload"
+                type="file"
+                accept=".json,.csv,text/csv,application/json"
+                onChange={handleFileSelect}
+                className="sr-only"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              <div>
+                <label
+                  htmlFor="ingest-format"
+                  className="block text-xs font-medium text-[#334155] mb-1"
+                >
+                  Format
+                </label>
+                <select
+                  id="ingest-format"
+                  value={format}
+                  onChange={(e) => setFormat(e.target.value as "json" | "csv")}
+                  className="w-full px-2.5 py-1.5 text-sm border border-[#CBD5E1] rounded-md bg-white"
+                >
+                  <option value="json">JSON Array</option>
+                  <option value="csv">CSV with Header</option>
+                </select>
+              </div>
+              <div>
+                <label
+                  htmlFor="ingest-filename"
+                  className="block text-xs font-medium text-[#334155] mb-1"
+                >
+                  Batch / Filename
+                </label>
+                <input
+                  id="ingest-filename"
+                  type="text"
+                  required
+                  value={filename}
+                  onChange={(e) => setFilename(e.target.value)}
+                  className="w-full px-2.5 py-1.5 text-sm border border-[#CBD5E1] rounded-md"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label
+                htmlFor="ingest-source"
+                className="block text-xs font-medium text-[#334155] mb-1"
+              >
+                Default Source (when row omits source)
+              </label>
+              <input
+                id="ingest-source"
+                type="text"
+                value={defaultSource}
+                onChange={(e) => setDefaultSource(e.target.value)}
+                className="w-full px-2.5 py-1.5 text-sm border border-[#CBD5E1] rounded-md"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="ingest-content"
+                className="block text-xs font-medium text-[#334155] mb-1"
+              >
+                Payload Content
+              </label>
+              <textarea
+                id="ingest-content"
+                rows={9}
+                required
+                value={content}
+                onChange={(e) => setContent(e.target.value)}
+                placeholder="Paste JSON array or CSV rows here..."
+                className="w-full px-3 py-2 text-xs font-mono-code border border-[#CBD5E1] rounded-md"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={submitting || !content.trim()}
+              className="btn-primary w-full py-2 text-sm inline-flex items-center justify-center gap-2"
+            >
+              <FileUp className="w-4 h-4" aria-hidden="true" />
+              {submitting ? "Processing Ingestion..." : "Run Ingestion"}
+            </button>
+          </form>
+        </section>
+
+        {/* History + Row-level Outcomes */}
+        <section className="xl:col-span-3 space-y-5">
+          {selectedRun && (
+            <div className="surface-card overflow-hidden">
+              <div className="px-4 py-3 border-b border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2 bg-[#F8FAFC]">
+                <div>
+                  <h2 className="text-sm font-semibold text-[#0F172A]">
+                    Run Detail: {selectedRun.filename}
+                  </h2>
+                  <p className="text-xs text-[#475569] tabular-nums">
+                    Accepted: <strong>{selectedRun.acceptedCount}</strong> ·
+                    Duplicate: <strong>{selectedRun.duplicateCount}</strong> ·
+                    Rejected: <strong>{selectedRun.rejectedCount}</strong>
+                  </p>
+                </div>
+                <StatusBadge status={selectedRun.status} />
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="border-b border-[#E2E8F0] text-[#475569]">
+                    <tr>
+                      <th className="px-3 py-2">Row</th>
+                      <th className="px-3 py-2">Raw Value</th>
+                      <th className="px-3 py-2">Outcome</th>
+                      <th className="px-3 py-2">Details</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#E2E8F0]">
+                    {selectedRun.items.map((item) => (
+                      <tr key={item.id}>
+                        <td className="px-3 py-2 tabular-nums text-[#475569]">
+                          #{item.rowNumber}
+                        </td>
+                        <td className="px-3 py-2 font-mono-code text-[#0F172A] break-all">
+                          {item.rawValue}
+                        </td>
+                        <td className="px-3 py-2">
+                          <StatusBadge status={item.rowStatus} />
+                        </td>
+                        <td className="px-3 py-2 text-[#334155]">
+                          {item.errorMessage ? (
+                            item.errorMessage
+                          ) : item.indicator ? (
+                            <Link
+                              href={`/indicators/${item.indicator.id}`}
+                              className="text-[#1E40AF] hover:underline"
+                            >
+                              View IOC
+                            </Link>
+                          ) : (
+                            "Imported"
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          <div className="surface-card overflow-hidden">
+            <div className="px-4 py-3 border-b border-[#E2E8F0]">
+              <h2 className="text-sm font-semibold text-[#0F172A]">
+                Ingestion Run History
+              </h2>
+            </div>
+            {runs.length === 0 ? (
+              <div className="p-6 text-center text-xs text-[#475569]">
+                No ingestion runs recorded yet.
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#475569]">
+                    <tr>
+                      <th className="px-4 py-2.5">File</th>
+                      <th className="px-4 py-2.5">Format</th>
+                      <th className="px-4 py-2.5">Status</th>
+                      <th className="px-4 py-2.5">Acc / Dup / Rej</th>
+                      <th className="px-4 py-2.5">Started</th>
+                      <th className="px-4 py-2.5 text-right">Audit</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#E2E8F0]">
+                    {runs.map((run) => (
+                      <tr key={run.id} className="interactive-row">
+                        <td className="px-4 py-2.5 font-medium text-[#0F172A]">
+                          {run.filename}
+                        </td>
+                        <td className="px-4 py-2.5 uppercase font-mono-code">
+                          {run.format}
+                        </td>
+                        <td className="px-4 py-2.5">
+                          <StatusBadge status={run.status} />
+                        </td>
+                        <td className="px-4 py-2.5 tabular-nums">
+                          {run.acceptedCount} / {run.duplicateCount} /{" "}
+                          {run.rejectedCount}
+                        </td>
+                        <td className="px-4 py-2.5 tabular-nums text-[#475569]">
+                          {formatLocalTime(run.startedAt)}
+                        </td>
+                        <td className="px-4 py-2.5 text-right">
+                          <button
+                            type="button"
+                            onClick={() => inspectRun(run.id)}
+                            className="text-[#1E40AF] font-medium hover:underline cursor-pointer"
+                          >
+                            Inspect
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,195 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model IntelSource {
+  id            String         @id @default(uuid())
+  name          String         @unique
+  kind          String         @default("manual")
+  url           String?
+  createdAt     DateTime       @default(now()) @map("created_at")
+  indicators    Indicator[]
+  relationships Relationship[]
+
+  @@map("intel_source")
+}
+
+model Indicator {
+  id                String             @id @default(uuid())
+  type              String
+  value             String
+  valueNormalized   String             @map("value_normalized")
+  sourceId          String             @map("source_id")
+  confidence        Int
+  severity          String
+  firstSeen         DateTime           @map("first_seen")
+  lastSeen          DateTime           @map("last_seen")
+  status            String             @default("active")
+  tags              String[]           @default([])
+  notes             String?
+  createdAt         DateTime           @default(now()) @map("created_at")
+  updatedAt         DateTime           @updatedAt @map("updated_at")
+
+  source            IntelSource        @relation(fields: [sourceId], references: [id])
+  enrichmentResults EnrichmentResult[]
+  relationships     Relationship[]
+  ingestionItems    IngestionItem[]
+  incidents         Incident[]
+
+  @@unique([type, valueNormalized])
+  @@index([type, valueNormalized, status])
+  @@map("indicator")
+}
+
+model EnrichmentResult {
+  id          String    @id @default(uuid())
+  indicatorId String    @map("indicator_id")
+  provider    String
+  status      String
+  result      Json
+  queriedAt   DateTime  @default(now()) @map("queried_at")
+
+  indicator   Indicator @relation(fields: [indicatorId], references: [id], onDelete: Cascade)
+
+  @@index([indicatorId, queriedAt])
+  @@map("enrichment_result")
+}
+
+model ThreatEntity {
+  id            String         @id @default(uuid())
+  entityType    String         @map("entity_type")
+  name          String
+  description   String?
+  isDemo        Boolean        @default(false) @map("is_demo")
+  createdAt     DateTime       @default(now()) @map("created_at")
+  relationships Relationship[]
+
+  @@unique([entityType, name])
+  @@map("threat_entity")
+}
+
+model Relationship {
+  id               String       @id @default(uuid())
+  indicatorId      String       @map("indicator_id")
+  entityId         String       @map("entity_id")
+  relationshipType String       @map("relationship_type")
+  sourceId         String       @map("source_id")
+  evidence         String
+  confidence       Int          @default(70)
+  isDemo           Boolean      @default(false) @map("is_demo")
+  createdAt        DateTime     @default(now()) @map("created_at")
+
+  indicator        Indicator    @relation(fields: [indicatorId], references: [id], onDelete: Cascade)
+  entity           ThreatEntity @relation(fields: [entityId], references: [id], onDelete: Cascade)
+  source           IntelSource  @relation(fields: [sourceId], references: [id])
+
+  @@unique([indicatorId, entityId, relationshipType])
+  @@map("relationship")
+}
+
+model IngestionRun {
+  id             String          @id @default(uuid())
+  filename       String
+  format         String
+  status         String
+  acceptedCount  Int             @default(0) @map("accepted_count")
+  duplicateCount Int             @default(0) @map("duplicate_count")
+  rejectedCount  Int             @default(0) @map("rejected_count")
+  startedAt      DateTime        @default(now()) @map("started_at")
+  finishedAt     DateTime?       @map("finished_at")
+  items          IngestionItem[]
+
+  @@map("ingestion_run")
+}
+
+model IngestionItem {
+  id           String       @id @default(uuid())
+  runId        String       @map("run_id")
+  indicatorId  String?      @map("indicator_id")
+  rowNumber    Int          @map("row_number")
+  rawValue     String       @map("raw_value")
+  rowStatus    String       @map("row_status")
+  errorMessage String?      @map("error_message")
+
+  run          IngestionRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  indicator    Indicator?   @relation(fields: [indicatorId], references: [id], onDelete: SetNull)
+
+  @@index([runId])
+  @@map("ingestion_item")
+}
+
+model WazuhSyncState {
+  id                 String    @id
+  lastSyncedAt       DateTime? @map("last_synced_at")
+  lastAlertTimestamp DateTime? @map("last_alert_timestamp")
+  lastStatus         String    @default("idle") @map("last_status")
+  lastError          String?   @map("last_error")
+  totalEventsSynced  Int       @default(0) @map("total_events_synced")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
+
+  @@map("wazuh_sync_state")
+}
+
+model WazuhEvent {
+  id                   String     @id @default(uuid())
+  externalId           String     @unique @map("external_id")
+  indexName            String?    @map("index_name")
+  eventTimestamp       DateTime   @map("event_timestamp")
+  agentId              String?    @map("agent_id")
+  agentName            String     @map("agent_name")
+  ruleId               String     @map("rule_id")
+  ruleLevel            Int        @map("rule_level")
+  ruleDescription      String?    @map("rule_description")
+  ruleGroups           String[]   @default([]) @map("rule_groups")
+  extractedObservables Json       @default("[]") @map("extracted_observables")
+  rawEvent             Json       @map("raw_event")
+  ingestedAt           DateTime   @default(now()) @map("ingested_at")
+  incidents            Incident[]
+
+  @@index([eventTimestamp])
+  @@map("wazuh_event")
+}
+
+model Incident {
+  id                String             @id @default(uuid())
+  eventId           String             @map("event_id")
+  indicatorId       String             @map("indicator_id")
+  status            String             @default("new")
+  severity          String
+  wazuhRuleLevel    Int                @map("wazuh_rule_level")
+  confidence        Int
+  matchedField      String             @map("matched_field")
+  matchedValue      String             @map("matched_value")
+  recommendation    String
+  analystNotes      String?            @map("analyst_notes")
+  dispositionReason String?            @map("disposition_reason")
+  createdAt         DateTime           @default(now()) @map("created_at")
+  updatedAt         DateTime           @updatedAt @map("updated_at")
+
+  event             WazuhEvent         @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  indicator         Indicator          @relation(fields: [indicatorId], references: [id], onDelete: Cascade)
+  evidence          IncidentEvidence[]
+
+  @@unique([eventId, indicatorId])
+  @@index([status, createdAt])
+  @@map("incident")
+}
+
+model IncidentEvidence {
+  id           String   @id @default(uuid())
+  incidentId   String   @map("incident_id")
+  evidenceType String   @map("evidence_type")
+  description  String
+  evidenceData Json     @map("evidence_data")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  incident     Incident @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+
+  @@index([incidentId])
+  @@map("incident_evidence")
+}

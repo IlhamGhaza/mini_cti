@@ -1,0 +1,24 @@
+[
+  {
+    "type": "ipv4",
+    "value": "198.51.100.25",
+    "source": "Challenge Simulation Feed",
+    "confidence": 85,
+    "severity": "high",
+    "status": "active",
+    "first_seen": "2026-12-22T00:00:00Z",
+    "last_seen": "2026-12-22T00:00:00Z",
+    "notes": "Synthetic documentation IP for controlled correlation demo"
+  },
+  {
+    "type": "domain",
+    "value": "example-threat.test",
+    "source": "Challenge Simulation Feed",
+    "confidence": 60,
+    "severity": "medium",
+    "status": "active",
+    "first_seen": "2026-12-22T00:00:00Z",
+    "last_seen": "2026-12-22T00:00:00Z",
+    "notes": "Reserved test domain; do not resolve or contact"
+  }
+]

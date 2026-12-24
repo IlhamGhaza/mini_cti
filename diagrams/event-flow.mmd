@@ -1,0 +1,12 @@
+flowchart TD
+  A[Windows Endpoint] --> B[Wazuh Agent]
+  B --> C[Wazuh Manager]
+  C --> D[Wazuh Indexer]
+  D --> E[Mini CTI Wazuh Adapter]
+  E --> F[Event Normalizer]
+  F --> G[IOC Correlation Service]
+  H[(IOC Database)] --> G
+  G --> I{IOC match?}
+  I -- Yes --> J[Create Potential Incident + Evidence]
+  I -- No --> K[Store Event / No Incident]
+  J --> L[SOC L1 Review]
