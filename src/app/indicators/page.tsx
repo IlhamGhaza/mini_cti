@@ -121,12 +121,12 @@ export default function IndicatorsPage() {
   return (
     <div className="space-y-5">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-[#E2E8F0]">
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 pb-4 border-b border-[var(--border-hairline)]">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-[#0F172A]">
-            Indicators of Compromise (IOC)
+          <h1 className="text-[24px] font-semibold tracking-[-0.025em] leading-tight text-[var(--ink-primary)]">
+            Indicators of Compromise
           </h1>
-          <p className="text-sm text-[#475569] mt-1">
+          <p className="text-[13px] text-[var(--ink-muted)] mt-1">
             Normalized, deduplicated indicators with source provenance, confidence, and lifecycle status.
           </p>
         </div>
@@ -134,9 +134,9 @@ export default function IndicatorsPage() {
           <a
             href={`/api/indicators/export/wazuh-cdb${typeFilter !== "all" ? `?type=${encodeURIComponent(typeFilter)}` : ""}`}
             download
-            className="btn-secondary px-3 py-2 text-sm inline-flex items-center gap-1.5"
+            className="btn-secondary h-8 px-3 text-[13px] inline-flex items-center gap-1.5"
           >
-            <Download className="w-4 h-4" aria-hidden="true" />
+            <Download className="w-3.5 h-3.5" aria-hidden="true" />
             Export Wazuh CDB
           </a>
           <button
@@ -145,19 +145,19 @@ export default function IndicatorsPage() {
               setFormError(null);
               setShowCreate(true);
             }}
-            className="btn-primary px-3.5 py-2 text-sm inline-flex items-center gap-2"
+            className="btn-primary h-8 px-3.5 text-[13px] inline-flex items-center gap-1.5"
           >
-            <Plus className="w-4 h-4" aria-hidden="true" />
-            Add Indicator
+            <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+            Add indicator
           </button>
         </div>
       </div>
 
       {/* Filters */}
-      <div className="surface-card p-3 flex flex-col md:flex-row gap-3">
+      <div className="flex flex-col md:flex-row gap-2.5">
         <div className="relative flex-1">
           <Search
-            className="w-4 h-4 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2"
+            className="w-3.5 h-3.5 text-[var(--ink-muted)] absolute left-3 top-1/2 -translate-y-1/2"
             aria-hidden="true"
           />
           <input
@@ -169,7 +169,7 @@ export default function IndicatorsPage() {
             }}
             placeholder="Search value, normalized IOC, or notes..."
             aria-label="Search indicators"
-            className="w-full pl-9 pr-3 py-1.5 text-sm border border-[#CBD5E1] rounded-md bg-white text-[#0F172A]"
+            className="field-input w-full h-9 pl-9 pr-3 text-[13px]"
           />
         </div>
 
@@ -181,9 +181,9 @@ export default function IndicatorsPage() {
               setPage(1);
               setTypeFilter(e.target.value);
             }}
-            className="px-2.5 py-1.5 text-sm border border-[#CBD5E1] rounded-md bg-white"
+            className="field-input h-9 px-2.5 text-[13px]"
           >
-            <option value="all">All Types</option>
+            <option value="all">All types</option>
             <option value="ipv4">IPv4</option>
             <option value="ipv6">IPv6</option>
             <option value="domain">Domain</option>
@@ -201,9 +201,9 @@ export default function IndicatorsPage() {
               setPage(1);
               setSeverityFilter(e.target.value);
             }}
-            className="px-2.5 py-1.5 text-sm border border-[#CBD5E1] rounded-md bg-white"
+            className="field-input h-9 px-2.5 text-[13px]"
           >
-            <option value="all">All Severities</option>
+            <option value="all">All severities</option>
             <option value="critical">Critical</option>
             <option value="high">High</option>
             <option value="medium">Medium</option>
@@ -218,76 +218,84 @@ export default function IndicatorsPage() {
               setPage(1);
               setStatusFilter(e.target.value);
             }}
-            className="px-2.5 py-1.5 text-sm border border-[#CBD5E1] rounded-md bg-white"
+            className="field-input h-9 px-2.5 text-[13px]"
           >
-            <option value="all">All Statuses</option>
+            <option value="all">All statuses</option>
             <option value="active">Active</option>
-            <option value="under_review">Under Review</option>
+            <option value="under_review">Under review</option>
             <option value="inactive">Inactive</option>
             <option value="expired">Expired</option>
           </select>
         </div>
       </div>
 
-      {/* Table */}
-      <div className="surface-card overflow-hidden">
+      {/* Ledger Table */}
+      <section>
+        <div className="swiss-section-head">
+          <h2 className="text-[14px] font-semibold tracking-[-0.01em] text-[var(--ink-primary)]">
+            Indicator ledger
+          </h2>
+          <span className="text-[12px] text-[var(--ink-muted)] tabular-nums">
+            {total} total
+          </span>
+        </div>
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-xs font-medium text-[#475569]">
-              <tr>
-                <th className="px-4 py-2.5">Type &amp; Value</th>
-                <th className="px-4 py-2.5">Source</th>
-                <th className="px-4 py-2.5">Severity</th>
-                <th className="px-4 py-2.5">Confidence</th>
-                <th className="px-4 py-2.5">Status</th>
-                <th className="px-4 py-2.5">Last Seen</th>
-                <th className="px-4 py-2.5 text-right">Links</th>
+          <table className="w-full border-collapse text-left text-[13px]">
+            <thead>
+              <tr className="border-b border-[var(--border-hairline)] text-[12px] font-medium text-[var(--ink-muted)]">
+                <th className="py-2.5 pr-3 font-medium">Type and value</th>
+                <th className="py-2.5 pr-3 font-medium">Source</th>
+                <th className="py-2.5 pr-3 font-medium">Severity</th>
+                <th className="py-2.5 pr-3 font-medium">Confidence</th>
+                <th className="py-2.5 pr-3 font-medium">Status</th>
+                <th className="py-2.5 pr-3 font-medium">Last seen</th>
+                <th className="py-2.5 text-right font-medium">Links</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E2E8F0]">
+            <tbody className="divide-y divide-[var(--border-hairline)]">
               {loading ? (
                 <tr>
-                  <td colSpan={7} className="px-4 py-8 text-center text-xs text-[#475569]">
+                  <td colSpan={7} className="py-10 text-center text-[12px] text-[var(--ink-muted)]">
                     Loading indicators...
                   </td>
                 </tr>
               ) : items.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-4 py-8 text-center text-xs text-[#475569]">
+                  <td colSpan={7} className="py-10 text-center text-[12px] text-[var(--ink-muted)]">
                     No indicators match the current filters.
                   </td>
                 </tr>
               ) : (
                 items.map((ioc) => (
                   <tr key={ioc.id} className="interactive-row">
-                    <td className="px-4 py-3">
+                    <td className="py-3 pr-3">
                       <div className="flex items-center gap-2">
                         <IocTypeBadge type={ioc.type} />
                         <Link
                           href={`/indicators/${ioc.id}`}
-                          className="font-mono-code text-xs font-medium text-[#1E40AF] hover:underline break-all"
+                          className="font-mono-code text-[12px] font-medium text-[var(--accent)] hover:underline break-all"
                         >
                           {ioc.value}
                         </Link>
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-xs text-[#334155]">
+                    <td className="py-3 pr-3 text-[12px] text-[var(--ink-secondary)]">
                       {ioc.source.name}
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="py-3 pr-3">
                       <SeverityBadge severity={ioc.severity} />
                     </td>
-                    <td className="px-4 py-3 text-xs tabular-nums text-[#0F172A]">
+                    <td className="py-3 pr-3 text-[12px] tabular-nums text-[var(--ink-primary)]">
                       {ioc.confidence} / 100
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="py-3 pr-3">
                       <StatusBadge status={ioc.status} />
                     </td>
-                    <td className="px-4 py-3 text-xs tabular-nums text-[#475569]">
+                    <td className="py-3 pr-3 text-[12px] tabular-nums text-[var(--ink-muted)] whitespace-nowrap">
                       {formatLocalTime(ioc.lastSeen)}
                     </td>
-                    <td className="px-4 py-3 text-right text-xs text-[#475569] tabular-nums whitespace-nowrap">
-                      {ioc._count.relationships} rel · {ioc._count.incidents} inc
+                    <td className="py-3 text-right text-[12px] text-[var(--ink-muted)] tabular-nums whitespace-nowrap">
+                      {ioc._count.relationships} rel, {ioc._count.incidents} inc
                     </td>
                   </tr>
                 ))
@@ -297,7 +305,7 @@ export default function IndicatorsPage() {
         </div>
 
         {/* Pagination */}
-        <div className="px-4 py-3 border-t border-[#E2E8F0] flex items-center justify-between text-xs text-[#475569]">
+        <div className="py-3 border-t border-[var(--border-hairline)] flex items-center justify-between text-[12px] text-[var(--ink-muted)]">
           <span className="tabular-nums">
             Showing {items.length} of {total} indicators
           </span>
@@ -306,7 +314,7 @@ export default function IndicatorsPage() {
               type="button"
               disabled={page <= 1}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="btn-secondary px-2.5 py-1 text-xs disabled:opacity-40"
+              className="btn-secondary px-2.5 py-1 text-[12px]"
             >
               Previous
             </button>
@@ -317,42 +325,39 @@ export default function IndicatorsPage() {
               type="button"
               disabled={page >= totalPages}
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              className="btn-secondary px-2.5 py-1 text-xs disabled:opacity-40"
+              className="btn-secondary px-2.5 py-1 text-[12px]"
             >
               Next
             </button>
           </div>
         </div>
-      </div>
+      </section>
 
       {/* Create Indicator Modal */}
       {showCreate && (
         <div
-          className="fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="create-ioc-title"
         >
           <div className="surface-card w-full max-w-lg p-5 space-y-4">
-            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
-              <h2 id="create-ioc-title" className="text-base font-semibold">
-                Add Indicator of Compromise
+            <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-3">
+              <h2 id="create-ioc-title" className="text-[15px] font-semibold text-[var(--ink-primary)]">
+                Add indicator of compromise
               </h2>
               <button
                 type="button"
                 onClick={() => setShowCreate(false)}
                 aria-label="Close modal"
-                className="p-1 text-[#475569] hover:text-[#0F172A]"
+                className="p-1 text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             {formError && (
-              <div
-                role="alert"
-                className="px-3 py-2 text-xs rounded bg-red-50 border border-red-200 text-red-800"
-              >
+              <div role="alert" className="banner-err px-3 py-2 text-[12px]">
                 {formError}
               </div>
             )}
@@ -362,15 +367,15 @@ export default function IndicatorsPage() {
                 <div>
                   <label
                     htmlFor="ioc-type"
-                    className="block text-xs font-medium text-[#334155] mb-1"
+                    className="block text-[12px] font-medium text-[var(--ink-secondary)] mb-1"
                   >
-                    IOC Type
+                    IOC type
                   </label>
                   <select
                     id="ioc-type"
                     value={form.type}
                     onChange={(e) => setForm({ ...form, type: e.target.value })}
-                    className="w-full px-2.5 py-1.5 text-sm border border-[#CBD5E1] rounded-md bg-white"
+                    className="field-input w-full h-9 px-2.5 text-[13px]"
                   >
                     <option value="ipv4">IPv4</option>
                     <option value="ipv6">IPv6</option>
@@ -386,9 +391,9 @@ export default function IndicatorsPage() {
                 <div className="sm:col-span-2">
                   <label
                     htmlFor="ioc-value"
-                    className="block text-xs font-medium text-[#334155] mb-1"
+                    className="block text-[12px] font-medium text-[var(--ink-secondary)] mb-1"
                   >
-                    Observable Value
+                    Observable value
                   </label>
                   <input
                     id="ioc-value"
@@ -397,7 +402,7 @@ export default function IndicatorsPage() {
                     value={form.value}
                     onChange={(e) => setForm({ ...form, value: e.target.value })}
                     placeholder="e.g. 198.51.100.25"
-                    className="w-full px-3 py-1.5 text-sm font-mono-code border border-[#CBD5E1] rounded-md"
+                    className="field-input w-full h-9 px-3 text-[13px] font-mono-code"
                   />
                 </div>
               </div>
@@ -405,9 +410,9 @@ export default function IndicatorsPage() {
               <div>
                 <label
                   htmlFor="ioc-source"
-                  className="block text-xs font-medium text-[#334155] mb-1"
+                  className="block text-[12px] font-medium text-[var(--ink-secondary)] mb-1"
                 >
-                  Intelligence Source (Provenance)
+                  Intelligence source
                 </label>
                 <input
                   id="ioc-source"
@@ -417,7 +422,7 @@ export default function IndicatorsPage() {
                   onChange={(e) =>
                     setForm({ ...form, sourceName: e.target.value })
                   }
-                  className="w-full px-3 py-1.5 text-sm border border-[#CBD5E1] rounded-md"
+                  className="field-input w-full h-9 px-3 text-[13px]"
                 />
               </div>
 
@@ -425,7 +430,7 @@ export default function IndicatorsPage() {
                 <div>
                   <label
                     htmlFor="ioc-severity"
-                    className="block text-xs font-medium text-[#334155] mb-1"
+                    className="block text-[12px] font-medium text-[var(--ink-secondary)] mb-1"
                   >
                     Severity
                   </label>
@@ -435,7 +440,7 @@ export default function IndicatorsPage() {
                     onChange={(e) =>
                       setForm({ ...form, severity: e.target.value })
                     }
-                    className="w-full px-2.5 py-1.5 text-sm border border-[#CBD5E1] rounded-md bg-white"
+                    className="field-input w-full h-9 px-2.5 text-[13px]"
                   >
                     <option value="informational">Informational</option>
                     <option value="low">Low</option>
@@ -448,7 +453,7 @@ export default function IndicatorsPage() {
                 <div>
                   <label
                     htmlFor="ioc-confidence"
-                    className="block text-xs font-medium text-[#334155] mb-1"
+                    className="block text-[12px] font-medium text-[var(--ink-secondary)] mb-1"
                   >
                     Confidence (0–100)
                   </label>
@@ -462,14 +467,14 @@ export default function IndicatorsPage() {
                     onChange={(e) =>
                       setForm({ ...form, confidence: Number(e.target.value) })
                     }
-                    className="w-full px-2.5 py-1.5 text-sm tabular-nums border border-[#CBD5E1] rounded-md"
+                    className="field-input w-full h-9 px-2.5 text-[13px] tabular-nums"
                   />
                 </div>
 
                 <div>
                   <label
                     htmlFor="ioc-status"
-                    className="block text-xs font-medium text-[#334155] mb-1"
+                    className="block text-[12px] font-medium text-[var(--ink-secondary)] mb-1"
                   >
                     Status
                   </label>
@@ -477,10 +482,10 @@ export default function IndicatorsPage() {
                     id="ioc-status"
                     value={form.status}
                     onChange={(e) => setForm({ ...form, status: e.target.value })}
-                    className="w-full px-2.5 py-1.5 text-sm border border-[#CBD5E1] rounded-md bg-white"
+                    className="field-input w-full h-9 px-2.5 text-[13px]"
                   >
                     <option value="active">Active</option>
-                    <option value="under_review">Under Review</option>
+                    <option value="under_review">Under review</option>
                     <option value="inactive">Inactive</option>
                     <option value="expired">Expired</option>
                   </select>
@@ -490,9 +495,9 @@ export default function IndicatorsPage() {
               <div>
                 <label
                   htmlFor="ioc-notes"
-                  className="block text-xs font-medium text-[#334155] mb-1"
+                  className="block text-[12px] font-medium text-[var(--ink-secondary)] mb-1"
                 >
-                  Analyst Notes
+                  Analyst notes
                 </label>
                 <textarea
                   id="ioc-notes"
@@ -500,24 +505,24 @@ export default function IndicatorsPage() {
                   value={form.notes}
                   onChange={(e) => setForm({ ...form, notes: e.target.value })}
                   placeholder="Context, reference ticket, or synthetic test note..."
-                  className="w-full px-3 py-1.5 text-sm border border-[#CBD5E1] rounded-md"
+                  className="field-input w-full px-3 py-1.5 text-[13px]"
                 />
               </div>
 
-              <div className="flex justify-end gap-2 pt-2 border-t border-[#E2E8F0]">
+              <div className="flex justify-end gap-2 pt-3 border-t border-[var(--border-hairline)]">
                 <button
                   type="button"
                   onClick={() => setShowCreate(false)}
-                  className="btn-secondary px-3.5 py-1.5 text-sm"
+                  className="btn-secondary h-8 px-3.5 text-[13px]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="btn-primary px-4 py-1.5 text-sm"
+                  className="btn-primary h-8 px-4 text-[13px]"
                 >
-                  {submitting ? "Saving..." : "Save Indicator"}
+                  {submitting ? "Saving..." : "Save indicator"}
                 </button>
               </div>
             </form>

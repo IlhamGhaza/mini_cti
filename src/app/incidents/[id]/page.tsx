@@ -130,14 +130,20 @@ export default function IncidentDetailPage() {
   }
 
   if (loading) {
-    return <div className="text-sm text-[#475569] py-8">Loading incident...</div>;
+    return (
+      <div className="text-[13px] text-[var(--ink-muted)] py-8">
+        Loading incident...
+      </div>
+    );
   }
   if (!inc) {
     return (
       <div className="space-y-3 py-8">
-        <p className="text-sm text-red-700">Incident not found.</p>
-        <Link href="/incidents" className="text-sm text-[#1E40AF] underline">
-          Back to Queue
+        <p className="text-[13px]" style={{ color: "var(--sev-critical)" }}>
+          Incident not found.
+        </p>
+        <Link href="/incidents" className="text-[13px] text-[var(--accent)] underline">
+          Back to queue
         </Link>
       </div>
     );
@@ -198,32 +204,41 @@ export default function IncidentDetailPage() {
       <div>
         <Link
           href="/incidents"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#475569] hover:text-[#0F172A] mb-3"
+          className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[var(--ink-muted)] hover:text-[var(--ink-primary)] mb-3"
         >
           <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
-          Back to Potential Incidents
+          Back to potential incidents
         </Link>
 
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-[#E2E8F0]">
-          <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-xl font-semibold text-[#0F172A]">
+        <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 pb-4 border-b border-[var(--border-hairline)]">
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="text-[22px] font-semibold tracking-[-0.02em] text-[var(--ink-primary)]">
                 Potential Incident
               </h1>
               <StatusBadge status={inc.status} />
               <SeverityBadge severity={inc.severity} />
-              <span className="text-xs px-2 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-700 tabular-nums">
-                IOC Confidence: {inc.confidence}/100
+              <span className="text-[11px] font-mono-code px-1.5 py-[1px] rounded-[2px] border border-[var(--border-strong)] text-[var(--ink-secondary)] tabular-nums">
+                Conf {inc.confidence}/100
               </span>
-              <span className="text-xs px-2 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-700 tabular-nums">
-                Wazuh Rule Level: {inc.wazuhRuleLevel}
+              <span className="text-[11px] font-mono-code px-1.5 py-[1px] rounded-[2px] border border-[var(--border-strong)] text-[var(--ink-secondary)] tabular-nums">
+                Wazuh L{inc.wazuhRuleLevel}
               </span>
             </div>
-            <p className="text-xs text-[#475569]">
-              Matched <code className="font-mono-code text-[#0F172A]">{inc.matchedField}</code> ={" "}
-              <code className="font-mono-code font-semibold text-[#1E40AF]">{inc.matchedValue}</code>{" "}
-              on asset <strong className="text-[#0F172A]">{inc.event.agentName}</strong> at{" "}
-              {formatLocalTime(inc.event.eventTimestamp)}.
+            <p className="text-[12px] text-[var(--ink-muted)] tabular-nums">
+              Matched{" "}
+              <code className="font-mono-code text-[var(--ink-primary)]">
+                {inc.matchedField}
+              </code>{" "}
+              ={" "}
+              <code className="font-mono-code font-semibold text-[var(--accent)]">
+                {inc.matchedValue}
+              </code>{" "}
+              on{" "}
+              <strong className="font-medium text-[var(--ink-primary)]">
+                {inc.event.agentName}
+              </strong>{" "}
+              at {formatLocalTime(inc.event.eventTimestamp)}.
             </p>
           </div>
 
@@ -231,15 +246,15 @@ export default function IncidentDetailPage() {
             <button
               type="button"
               onClick={handleCopyEscalationBrief}
-              className="btn-secondary px-3 py-1.5 text-xs inline-flex items-center gap-1.5"
+              className="btn-secondary h-8 px-3 text-[12px] inline-flex items-center gap-1.5"
             >
               <Copy className="w-3.5 h-3.5" aria-hidden="true" />
-              {copiedBrief ? "Copied SOC Brief!" : "Copy SOC Escalation Brief"}
+              {copiedBrief ? "Copied brief" : "Copy escalation brief"}
             </button>
             <button
               type="button"
               onClick={handleExportJson}
-              className="btn-secondary px-3 py-1.5 text-xs inline-flex items-center gap-1.5"
+              className="btn-secondary h-8 px-3 text-[12px] inline-flex items-center gap-1.5"
             >
               <Download className="w-3.5 h-3.5" aria-hidden="true" />
               Export JSON
@@ -249,87 +264,117 @@ export default function IncidentDetailPage() {
       </div>
 
       {/* Analyst Caution Banner */}
-      <div className="px-4 py-3 rounded-md bg-amber-50 border border-amber-200 text-xs text-amber-950 flex items-start gap-2.5">
-        <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
+      <div className="banner-warn px-4 py-3 text-[12px] flex items-start gap-2.5">
+        <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
         <div>
-          <strong>SOC L1 Guidance:</strong> An exact IOC match indicates a triage lead, not confirmed compromise. Verify whether this event is synthetic, expected, or corroborated by adjacent host telemetry before escalating to L2.
+          <strong>SOC L1 guidance:</strong> An exact IOC match indicates a triage lead, not confirmed compromise. Verify whether this event is synthetic, expected, or corroborated by adjacent host telemetry before escalating to L2.
         </div>
       </div>
 
       {/* Context Side-by-Side */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <section className="surface-card p-4 space-y-2.5 text-xs">
-          <h2 className="text-sm font-semibold text-[#0F172A] border-b border-[#E2E8F0] pb-2">
-            Wazuh Telemetry Context
-          </h2>
-          <dl className="grid grid-cols-3 gap-y-2">
-            <dt className="text-[#475569]">Asset / Agent</dt>
-            <dd className="col-span-2 font-medium text-[#0F172A]">
-              {inc.event.agentName} {inc.event.agentId ? `(ID ${inc.event.agentId})` : ""}
-            </dd>
-            <dt className="text-[#475569]">Event Timestamp</dt>
-            <dd className="col-span-2 tabular-nums">{formatLocalTime(inc.event.eventTimestamp)}</dd>
-            <dt className="text-[#475569]">Wazuh Rule</dt>
-            <dd className="col-span-2 font-medium">
-              Rule {inc.event.ruleId} (Level {inc.event.ruleLevel}) — {inc.event.ruleDescription}
-            </dd>
-            <dt className="text-[#475569]">Wazuh Doc ID</dt>
-            <dd className="col-span-2 font-mono-code break-all">{inc.event.externalId}</dd>
-            <dt className="text-[#475569]">Index</dt>
-            <dd className="col-span-2 font-mono-code">{inc.event.indexName ?? "—"}</dd>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+        <section className="space-y-3">
+          <div className="swiss-section-head">
+            <h2 className="text-[14px] font-semibold text-[var(--ink-primary)]">
+              Wazuh telemetry context
+            </h2>
+          </div>
+          <dl className="divide-y divide-[var(--border-hairline)] text-[12px]">
+            <div className="py-2 grid grid-cols-3 gap-2">
+              <dt className="text-[var(--ink-muted)]">Asset / agent</dt>
+              <dd className="col-span-2 font-medium text-[var(--ink-primary)]">
+                {inc.event.agentName} {inc.event.agentId ? `(ID ${inc.event.agentId})` : ""}
+              </dd>
+            </div>
+            <div className="py-2 grid grid-cols-3 gap-2">
+              <dt className="text-[var(--ink-muted)]">Event timestamp</dt>
+              <dd className="col-span-2 tabular-nums text-[var(--ink-primary)]">
+                {formatLocalTime(inc.event.eventTimestamp)}
+              </dd>
+            </div>
+            <div className="py-2 grid grid-cols-3 gap-2">
+              <dt className="text-[var(--ink-muted)]">Wazuh rule</dt>
+              <dd className="col-span-2 font-medium text-[var(--ink-primary)]">
+                Rule {inc.event.ruleId} (level {inc.event.ruleLevel}) — {inc.event.ruleDescription}
+              </dd>
+            </div>
+            <div className="py-2 grid grid-cols-3 gap-2">
+              <dt className="text-[var(--ink-muted)]">Wazuh doc ID</dt>
+              <dd className="col-span-2 font-mono-code break-all text-[var(--ink-primary)]">
+                {inc.event.externalId}
+              </dd>
+            </div>
+            <div className="py-2 grid grid-cols-3 gap-2">
+              <dt className="text-[var(--ink-muted)]">Index</dt>
+              <dd className="col-span-2 font-mono-code text-[var(--ink-primary)]">
+                {inc.event.indexName ?? "—"}
+              </dd>
+            </div>
           </dl>
         </section>
 
-        <section className="surface-card p-4 space-y-2.5 text-xs">
-          <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-2">
-            <h2 className="text-sm font-semibold text-[#0F172A]">
-              Matched IOC Provenance
+        <section className="space-y-3">
+          <div className="swiss-section-head">
+            <h2 className="text-[14px] font-semibold text-[var(--ink-primary)]">
+              Matched IOC provenance
             </h2>
             <Link
               href={`/indicators/${inc.indicator.id}`}
-              className="text-[#1E40AF] font-medium hover:underline"
+              className="text-[12px] font-medium text-[var(--accent)] hover:underline"
             >
-              Open IOC Detail
+              Open IOC detail
             </Link>
           </div>
-          <dl className="grid grid-cols-3 gap-y-2">
-            <dt className="text-[#475569]">Indicator</dt>
-            <dd className="col-span-2 flex items-center gap-2">
-              <IocTypeBadge type={inc.indicator.type} />
-              <span className="font-mono-code font-medium">{inc.indicator.value}</span>
-            </dd>
-            <dt className="text-[#475569]">Intel Source</dt>
-            <dd className="col-span-2 font-medium">{inc.indicator.source.name}</dd>
-            <dt className="text-[#475569]">Severity / Conf</dt>
-            <dd className="col-span-2">
-              {inc.indicator.severity} · {inc.indicator.confidence}/100 (stored separately from Wazuh Level {inc.wazuhRuleLevel})
-            </dd>
-            <dt className="text-[#475569]">Linked Entities</dt>
-            <dd className="col-span-2">
-              {inc.indicator.relationships.length > 0
-                ? inc.indicator.relationships
-                    .map((r) => `${r.relationshipType} ${r.entity.name}${r.isDemo ? " [Demo]" : ""}`)
-                    .join("; ")
-                : "None"}
-            </dd>
+          <dl className="divide-y divide-[var(--border-hairline)] text-[12px]">
+            <div className="py-2 grid grid-cols-3 gap-2">
+              <dt className="text-[var(--ink-muted)]">Indicator</dt>
+              <dd className="col-span-2 flex items-center gap-2 flex-wrap">
+                <IocTypeBadge type={inc.indicator.type} />
+                <span className="font-mono-code font-medium text-[var(--ink-primary)] break-all">
+                  {inc.indicator.value}
+                </span>
+              </dd>
+            </div>
+            <div className="py-2 grid grid-cols-3 gap-2">
+              <dt className="text-[var(--ink-muted)]">Intel source</dt>
+              <dd className="col-span-2 font-medium text-[var(--ink-primary)]">
+                {inc.indicator.source.name}
+              </dd>
+            </div>
+            <div className="py-2 grid grid-cols-3 gap-2">
+              <dt className="text-[var(--ink-muted)]">Severity / conf.</dt>
+              <dd className="col-span-2 text-[var(--ink-primary)] tabular-nums">
+                {inc.indicator.severity}, {inc.indicator.confidence}/100 (stored separately from Wazuh level {inc.wazuhRuleLevel})
+              </dd>
+            </div>
+            <div className="py-2 grid grid-cols-3 gap-2">
+              <dt className="text-[var(--ink-muted)]">Linked entities</dt>
+              <dd className="col-span-2 text-[var(--ink-primary)]">
+                {inc.indicator.relationships.length > 0
+                  ? inc.indicator.relationships
+                      .map((r) => `${r.relationshipType} ${r.entity.name}${r.isDemo ? " [Demo]" : ""}`)
+                      .join("; ")
+                  : "None"}
+              </dd>
+            </div>
           </dl>
         </section>
       </div>
 
       {/* Triage Form + Recommended Next Steps */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <section className="lg:col-span-2 surface-card p-4 space-y-3">
-          <h2 className="text-sm font-semibold text-[#0F172A]">
-            SOC L1 Triage &amp; Escalation Decision
-          </h2>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+        <section className="lg:col-span-2 space-y-4">
+          <div className="swiss-section-head">
+            <h2 className="text-[14px] font-semibold text-[var(--ink-primary)]">
+              SOC L1 triage and escalation decision
+            </h2>
+          </div>
 
           {feedback && (
             <div
               role="status"
-              className={`px-3 py-2 text-xs rounded border flex items-center gap-2 ${
-                feedback.kind === "ok"
-                  ? "bg-emerald-50 border-emerald-200 text-emerald-900"
-                  : "bg-red-50 border-red-200 text-red-900"
+              className={`px-3 py-2 text-[12px] flex items-center gap-2 ${
+                feedback.kind === "ok" ? "banner-ok" : "banner-err"
               }`}
             >
               {feedback.kind === "ok" && <CheckCircle2 className="w-4 h-4 shrink-0" />}
@@ -342,29 +387,29 @@ export default function IncidentDetailPage() {
               <div>
                 <label
                   htmlFor="triage-status"
-                  className="block text-xs font-medium text-[#334155] mb-1"
+                  className="block text-[12px] font-medium text-[var(--ink-secondary)] mb-1"
                 >
-                  Review Status
+                  Review status
                 </label>
                 <select
                   id="triage-status"
                   value={status}
                   onChange={(e) => setStatus(e.target.value)}
-                  className="w-full px-2.5 py-1.5 text-sm border border-[#CBD5E1] rounded-md bg-white"
+                  className="field-input w-full h-9 px-2.5 text-[13px]"
                 >
                   <option value="new">New</option>
-                  <option value="under_review">Under Review</option>
+                  <option value="under_review">Under review</option>
                   <option value="escalated">Escalated (to SOC L2 / IR)</option>
-                  <option value="false_positive">False Positive (with reason)</option>
+                  <option value="false_positive">False positive (with reason)</option>
                   <option value="closed">Closed</option>
                 </select>
               </div>
               <div>
                 <label
                   htmlFor="triage-reason"
-                  className="block text-xs font-medium text-[#334155] mb-1"
+                  className="block text-[12px] font-medium text-[var(--ink-secondary)] mb-1"
                 >
-                  Disposition / Escalation Reason {requiresReason ? "(Required)" : "(Optional)"}
+                  Disposition / escalation reason {requiresReason ? "(required)" : "(optional)"}
                 </label>
                 <input
                   id="triage-reason"
@@ -372,8 +417,8 @@ export default function IncidentDetailPage() {
                   required={requiresReason}
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
-                  placeholder="e.g. Verified controlled synthetic test event / Escalated due to..."
-                  className="w-full px-2.5 py-1.5 text-sm border border-[#CBD5E1] rounded-md"
+                  placeholder="e.g. Verified controlled synthetic test event..."
+                  className="field-input w-full h-9 px-2.5 text-[13px]"
                 />
               </div>
             </div>
@@ -381,9 +426,9 @@ export default function IncidentDetailPage() {
             <div>
               <label
                 htmlFor="triage-notes"
-                className="block text-xs font-medium text-[#334155] mb-1"
+                className="block text-[12px] font-medium text-[var(--ink-secondary)] mb-1"
               >
-                Analyst Investigation Notes
+                Analyst investigation notes
               </label>
               <textarea
                 id="triage-notes"
@@ -391,60 +436,64 @@ export default function IncidentDetailPage() {
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Document what was checked: asset context, adjacent logs, IOC provenance, and why this is or is not escalated..."
-                className="w-full px-3 py-2 text-sm border border-[#CBD5E1] rounded-md"
+                className="field-input w-full px-3 py-2 text-[13px]"
               />
             </div>
 
             <button
               type="submit"
               disabled={saving}
-              className="btn-primary px-4 py-2 text-sm inline-flex items-center gap-2"
+              className="btn-primary h-9 px-4 text-[13px] inline-flex items-center gap-2"
             >
-              <Save className="w-4 h-4" aria-hidden="true" />
-              {saving ? "Saving Decision..." : "Save Triage Decision"}
+              <Save className="w-3.5 h-3.5" aria-hidden="true" />
+              {saving ? "Saving decision..." : "Save triage decision"}
             </button>
           </form>
         </section>
 
-        <section className="surface-card p-4 space-y-2.5">
-          <h2 className="text-sm font-semibold text-[#0F172A]">
-            Recommended Follow-up (SOC L1)
-          </h2>
-          <div className="text-xs text-[#334155] whitespace-pre-line leading-relaxed">
+        <section className="space-y-3">
+          <div className="swiss-section-head">
+            <h2 className="text-[14px] font-semibold text-[var(--ink-primary)]">
+              Recommended follow-up
+            </h2>
+          </div>
+          <div className="text-[12px] text-[var(--ink-secondary)] whitespace-pre-line leading-relaxed">
             {inc.recommendation}
           </div>
         </section>
       </div>
 
       {/* Evidence Chain + Raw JSON */}
-      <section className="surface-card p-4 space-y-3">
-        <h2 className="text-sm font-semibold text-[#0F172A]">
-          Evidence Chain ({inc.evidence.length} records)
-        </h2>
-        <ul className="space-y-2">
+      <section className="space-y-4">
+        <div className="swiss-section-head">
+          <h2 className="text-[14px] font-semibold text-[var(--ink-primary)]">
+            Evidence chain
+          </h2>
+          <span className="text-[12px] text-[var(--ink-muted)] tabular-nums">
+            {inc.evidence.length} records
+          </span>
+        </div>
+        <ul className="divide-y divide-[var(--border-hairline)] border-b border-[var(--border-hairline)]">
           {inc.evidence.map((ev) => (
-            <li
-              key={ev.id}
-              className="p-3 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] text-xs space-y-1"
-            >
+            <li key={ev.id} className="py-3 text-[12px] space-y-1">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-mono-code font-semibold text-[#1E40AF] uppercase">
+                <span className="font-mono-code font-semibold text-[var(--accent)] uppercase text-[11px]">
                   {ev.evidenceType}
                 </span>
-                <span className="text-[11px] text-[#475569] tabular-nums">
+                <span className="text-[11px] text-[var(--ink-muted)] tabular-nums">
                   {formatLocalTime(ev.createdAt)}
                 </span>
               </div>
-              <p className="text-[#0F172A]">{ev.description}</p>
+              <p className="text-[var(--ink-primary)]">{ev.description}</p>
             </li>
           ))}
         </ul>
 
-        <details className="pt-2">
-          <summary className="text-xs font-medium text-[#1E40AF] cursor-pointer">
-            Inspect Raw Wazuh Alert JSON
+        <details className="pt-1">
+          <summary className="text-[12px] font-medium text-[var(--accent)] cursor-pointer">
+            Inspect raw Wazuh alert JSON
           </summary>
-          <pre className="mt-2 p-3 rounded bg-[#F8FAFC] border border-[#E2E8F0] text-[11px] font-mono-code overflow-x-auto max-h-80">
+          <pre className="mt-2 p-3 rounded-[3px] bg-[var(--bg-subtle)] border border-[var(--border-hairline)] text-[11px] font-mono-code text-[var(--ink-primary)] overflow-x-auto max-h-80">
             {JSON.stringify(inc.event.rawEvent, null, 2)}
           </pre>
         </details>

@@ -133,21 +133,21 @@ export default function IngestionsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="pb-4 border-b border-[#E2E8F0]">
-        <h1 className="text-2xl font-semibold tracking-tight text-[#0F172A]">
+      <div className="pb-4 border-b border-[var(--border-hairline)]">
+        <h1 className="text-[24px] font-semibold tracking-[-0.025em] leading-tight text-[var(--ink-primary)]">
           Threat Intelligence Ingestion
         </h1>
-        <p className="text-sm text-[#475569] mt-1">
+        <p className="text-[13px] text-[var(--ink-muted)] mt-1">
           Import IOCs from JSON or CSV with deterministic normalization, deduplication, and row-level error reporting.
         </p>
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-5 gap-6">
+      <div className="grid grid-cols-1 xl:grid-cols-5 gap-8 items-start">
         {/* Upload / Paste Form */}
-        <section className="xl:col-span-2 surface-card p-4 space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-[#0F172A]">
-              Import Indicators
+        <section className="xl:col-span-2 space-y-4">
+          <div className="swiss-section-head">
+            <h2 className="text-[14px] font-semibold text-[var(--ink-primary)]">
+              Import indicators
             </h2>
             <div className="flex gap-1.5">
               <button
@@ -159,7 +159,7 @@ export default function IngestionsPage() {
                 }}
                 className="btn-secondary px-2 py-1 text-[11px]"
               >
-                Load Sample JSON
+                Sample JSON
               </button>
               <button
                 type="button"
@@ -170,16 +170,13 @@ export default function IngestionsPage() {
                 }}
                 className="btn-secondary px-2 py-1 text-[11px]"
               >
-                Load Sample CSV
+                Sample CSV
               </button>
             </div>
           </div>
 
           {error && (
-            <div
-              role="alert"
-              className="px-3 py-2 text-xs rounded bg-red-50 border border-red-200 text-red-800"
-            >
+            <div role="alert" className="banner-err px-3 py-2 text-[12px]">
               {error}
             </div>
           )}
@@ -188,15 +185,15 @@ export default function IngestionsPage() {
             <div>
               <label
                 htmlFor="file-upload"
-                className="block text-xs font-medium text-[#334155] mb-1"
+                className="block text-[12px] font-medium text-[var(--ink-secondary)] mb-1"
               >
-                Upload JSON or CSV File
+                Upload JSON or CSV file
               </label>
               <label
                 htmlFor="file-upload"
-                className="flex items-center justify-center gap-2 px-3 py-3 border border-dashed border-[#94A3B8] rounded-md bg-[#F8FAFC] hover:bg-[#F1F5F9] cursor-pointer text-xs text-[#334155]"
+                className="flex items-center justify-center gap-2 px-3 py-3 border border-dashed border-[var(--border-strong)] rounded-[3px] bg-[var(--bg-subtle)] hover:bg-[var(--bg-hover)] cursor-pointer text-[12px] text-[var(--ink-secondary)] transition-colors"
               >
-                <Upload className="w-4 h-4 text-[#1E40AF]" aria-hidden="true" />
+                <Upload className="w-4 h-4 text-[var(--accent)]" aria-hidden="true" />
                 <span>Choose .json or .csv file (or paste below)</span>
               </label>
               <input
@@ -212,7 +209,7 @@ export default function IngestionsPage() {
               <div>
                 <label
                   htmlFor="ingest-format"
-                  className="block text-xs font-medium text-[#334155] mb-1"
+                  className="block text-[12px] font-medium text-[var(--ink-secondary)] mb-1"
                 >
                   Format
                 </label>
@@ -220,18 +217,18 @@ export default function IngestionsPage() {
                   id="ingest-format"
                   value={format}
                   onChange={(e) => setFormat(e.target.value as "json" | "csv")}
-                  className="w-full px-2.5 py-1.5 text-sm border border-[#CBD5E1] rounded-md bg-white"
+                  className="field-input w-full h-9 px-2.5 text-[13px]"
                 >
-                  <option value="json">JSON Array</option>
-                  <option value="csv">CSV with Header</option>
+                  <option value="json">JSON array</option>
+                  <option value="csv">CSV with header</option>
                 </select>
               </div>
               <div>
                 <label
                   htmlFor="ingest-filename"
-                  className="block text-xs font-medium text-[#334155] mb-1"
+                  className="block text-[12px] font-medium text-[var(--ink-secondary)] mb-1"
                 >
-                  Batch / Filename
+                  Batch / filename
                 </label>
                 <input
                   id="ingest-filename"
@@ -239,7 +236,7 @@ export default function IngestionsPage() {
                   required
                   value={filename}
                   onChange={(e) => setFilename(e.target.value)}
-                  className="w-full px-2.5 py-1.5 text-sm border border-[#CBD5E1] rounded-md"
+                  className="field-input w-full h-9 px-2.5 text-[13px]"
                 />
               </div>
             </div>
@@ -247,25 +244,25 @@ export default function IngestionsPage() {
             <div>
               <label
                 htmlFor="ingest-source"
-                className="block text-xs font-medium text-[#334155] mb-1"
+                className="block text-[12px] font-medium text-[var(--ink-secondary)] mb-1"
               >
-                Default Source (when row omits source)
+                Default source (when row omits source)
               </label>
               <input
                 id="ingest-source"
                 type="text"
                 value={defaultSource}
                 onChange={(e) => setDefaultSource(e.target.value)}
-                className="w-full px-2.5 py-1.5 text-sm border border-[#CBD5E1] rounded-md"
+                className="field-input w-full h-9 px-2.5 text-[13px]"
               />
             </div>
 
             <div>
               <label
                 htmlFor="ingest-content"
-                className="block text-xs font-medium text-[#334155] mb-1"
+                className="block text-[12px] font-medium text-[var(--ink-secondary)] mb-1"
               >
-                Payload Content
+                Payload content
               </label>
               <textarea
                 id="ingest-content"
@@ -274,67 +271,67 @@ export default function IngestionsPage() {
                 value={content}
                 onChange={(e) => setContent(e.target.value)}
                 placeholder="Paste JSON array or CSV rows here..."
-                className="w-full px-3 py-2 text-xs font-mono-code border border-[#CBD5E1] rounded-md"
+                className="field-input w-full px-3 py-2 text-[12px] font-mono-code"
               />
             </div>
 
             <button
               type="submit"
               disabled={submitting || !content.trim()}
-              className="btn-primary w-full py-2 text-sm inline-flex items-center justify-center gap-2"
+              className="btn-primary w-full h-9 text-[13px] inline-flex items-center justify-center gap-2"
             >
               <FileUp className="w-4 h-4" aria-hidden="true" />
-              {submitting ? "Processing Ingestion..." : "Run Ingestion"}
+              {submitting ? "Processing ingestion..." : "Run ingestion"}
             </button>
           </form>
         </section>
 
         {/* History + Row-level Outcomes */}
-        <section className="xl:col-span-3 space-y-5">
+        <section className="xl:col-span-3 space-y-6">
           {selectedRun && (
-            <div className="surface-card overflow-hidden">
-              <div className="px-4 py-3 border-b border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2 bg-[#F8FAFC]">
+            <div>
+              <div className="swiss-section-head">
                 <div>
-                  <h2 className="text-sm font-semibold text-[#0F172A]">
-                    Run Detail: {selectedRun.filename}
+                  <h2 className="text-[14px] font-semibold text-[var(--ink-primary)]">
+                    Run detail: {selectedRun.filename}
                   </h2>
-                  <p className="text-xs text-[#475569] tabular-nums">
-                    Accepted: <strong>{selectedRun.acceptedCount}</strong> ·
-                    Duplicate: <strong>{selectedRun.duplicateCount}</strong> ·
-                    Rejected: <strong>{selectedRun.rejectedCount}</strong>
+                  <p className="text-[12px] text-[var(--ink-muted)] tabular-nums mt-0.5">
+                    Accepted {selectedRun.acceptedCount}, duplicate{" "}
+                    {selectedRun.duplicateCount}, rejected{" "}
+                    {selectedRun.rejectedCount}
                   </p>
                 </div>
                 <StatusBadge status={selectedRun.status} />
               </div>
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead className="border-b border-[#E2E8F0] text-[#475569]">
-                    <tr>
-                      <th className="px-3 py-2">Row</th>
-                      <th className="px-3 py-2">Raw Value</th>
-                      <th className="px-3 py-2">Outcome</th>
-                      <th className="px-3 py-2">Details</th>
+                <table className="w-full border-collapse text-left text-[12px]">
+                  <thead>
+                    <tr className="border-b border-[var(--border-hairline)] text-[var(--ink-muted)]">
+                      <th className="py-2 pr-3 font-medium">Row</th>
+                      <th className="py-2 pr-3 font-medium">Raw value</th>
+                      <th className="py-2 pr-3 font-medium">Outcome</th>
+                      <th className="py-2 font-medium">Details</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E2E8F0]">
+                  <tbody className="divide-y divide-[var(--border-hairline)]">
                     {selectedRun.items.map((item) => (
-                      <tr key={item.id}>
-                        <td className="px-3 py-2 tabular-nums text-[#475569]">
+                      <tr key={item.id} className="interactive-row">
+                        <td className="py-2.5 pr-3 tabular-nums text-[var(--ink-muted)]">
                           #{item.rowNumber}
                         </td>
-                        <td className="px-3 py-2 font-mono-code text-[#0F172A] break-all">
+                        <td className="py-2.5 pr-3 font-mono-code text-[var(--ink-primary)] break-all">
                           {item.rawValue}
                         </td>
-                        <td className="px-3 py-2">
+                        <td className="py-2.5 pr-3">
                           <StatusBadge status={item.rowStatus} />
                         </td>
-                        <td className="px-3 py-2 text-[#334155]">
+                        <td className="py-2.5 text-[var(--ink-secondary)]">
                           {item.errorMessage ? (
                             item.errorMessage
                           ) : item.indicator ? (
                             <Link
                               href={`/indicators/${item.indicator.id}`}
-                              className="text-[#1E40AF] hover:underline"
+                              className="text-[var(--accent)] font-medium hover:underline"
                             >
                               View IOC
                             </Link>
@@ -350,53 +347,56 @@ export default function IngestionsPage() {
             </div>
           )}
 
-          <div className="surface-card overflow-hidden">
-            <div className="px-4 py-3 border-b border-[#E2E8F0]">
-              <h2 className="text-sm font-semibold text-[#0F172A]">
-                Ingestion Run History
+          <div>
+            <div className="swiss-section-head">
+              <h2 className="text-[14px] font-semibold text-[var(--ink-primary)]">
+                Ingestion run history
               </h2>
+              <span className="text-[12px] text-[var(--ink-muted)] tabular-nums">
+                {runs.length} runs
+              </span>
             </div>
             {runs.length === 0 ? (
-              <div className="p-6 text-center text-xs text-[#475569]">
+              <div className="py-8 text-center text-[12px] text-[var(--ink-muted)] border-b border-[var(--border-hairline)]">
                 No ingestion runs recorded yet.
               </div>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#475569]">
-                    <tr>
-                      <th className="px-4 py-2.5">File</th>
-                      <th className="px-4 py-2.5">Format</th>
-                      <th className="px-4 py-2.5">Status</th>
-                      <th className="px-4 py-2.5">Acc / Dup / Rej</th>
-                      <th className="px-4 py-2.5">Started</th>
-                      <th className="px-4 py-2.5 text-right">Audit</th>
+                <table className="w-full border-collapse text-left text-[12px]">
+                  <thead>
+                    <tr className="border-b border-[var(--border-hairline)] text-[var(--ink-muted)]">
+                      <th className="py-2.5 pr-3 font-medium">File</th>
+                      <th className="py-2.5 pr-3 font-medium">Format</th>
+                      <th className="py-2.5 pr-3 font-medium">Status</th>
+                      <th className="py-2.5 pr-3 font-medium">Acc / Dup / Rej</th>
+                      <th className="py-2.5 pr-3 font-medium">Started</th>
+                      <th className="py-2.5 text-right font-medium">Audit</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E2E8F0]">
+                  <tbody className="divide-y divide-[var(--border-hairline)]">
                     {runs.map((run) => (
                       <tr key={run.id} className="interactive-row">
-                        <td className="px-4 py-2.5 font-medium text-[#0F172A]">
+                        <td className="py-2.5 pr-3 font-mono-code font-medium text-[var(--ink-primary)]">
                           {run.filename}
                         </td>
-                        <td className="px-4 py-2.5 uppercase font-mono-code">
+                        <td className="py-2.5 pr-3 uppercase font-mono-code text-[var(--ink-muted)]">
                           {run.format}
                         </td>
-                        <td className="px-4 py-2.5">
+                        <td className="py-2.5 pr-3">
                           <StatusBadge status={run.status} />
                         </td>
-                        <td className="px-4 py-2.5 tabular-nums">
+                        <td className="py-2.5 pr-3 tabular-nums text-[var(--ink-secondary)]">
                           {run.acceptedCount} / {run.duplicateCount} /{" "}
                           {run.rejectedCount}
                         </td>
-                        <td className="px-4 py-2.5 tabular-nums text-[#475569]">
+                        <td className="py-2.5 pr-3 tabular-nums text-[var(--ink-muted)] whitespace-nowrap">
                           {formatLocalTime(run.startedAt)}
                         </td>
-                        <td className="px-4 py-2.5 text-right">
+                        <td className="py-2.5 text-right">
                           <button
                             type="button"
                             onClick={() => inspectRun(run.id)}
-                            className="text-[#1E40AF] font-medium hover:underline cursor-pointer"
+                            className="text-[var(--accent)] font-medium hover:underline cursor-pointer"
                           >
                             Inspect
                           </button>

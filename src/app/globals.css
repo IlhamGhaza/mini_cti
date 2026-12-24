@@ -1,22 +1,74 @@
 @import "tailwindcss";
 
-:root {
-  --bg-ground: #F8FAFC;
-  --bg-surface: #FFFFFF;
-  --bg-subtle: #F1F5F9;
-  --border-hairline: #E2E8F0;
-  --border-strong: #CBD5E1;
-  --ink-primary: #0F172A;
-  --ink-secondary: #334155;
-  --ink-muted: #475569;
-  --brand-primary: #1E40AF;
-  --brand-primary-hover: #1D4ED8;
-  --brand-tint: #EFF6FF;
-  --sev-critical: #DC2626;
-  --sev-high: #EA580C;
-  --sev-medium: #D97706;
-  --sev-low: #0284C7;
-  --status-ok: #047857;
+:root,
+html[data-theme="light"] {
+  --bg-ground: #FCFBF9;
+  --bg-rail: #F2F1EE;
+  --bg-surface: #FCFBF9;
+  --bg-subtle: #EAE8E3;
+  --bg-hover: #F2F1EE;
+  --border-hairline: #D8D6D0;
+  --border-strong: #B9B6AE;
+  --ink-primary: #18181B;
+  --ink-secondary: #3F3F46;
+  --ink-muted: #52525B;
+  --accent: #115E59;
+  --accent-hover: #0D4B47;
+  --accent-ink: #FFFFFF;
+  --accent-soft: #E6F2F0;
+  --ok: #0F6E4A;
+  --ok-dot: #0F766E;
+  --ok-bg: #E6F4EE;
+  --ok-border: #B7DFCE;
+  --warn-bg: #FEF7E6;
+  --warn-border: #E9D097;
+  --warn-ink: #784800;
+  --err-bg: #FDECEC;
+  --err-border: #F2B8B5;
+  --err-ink: #991B1B;
+  --sev-critical: #991B1B;
+  --sev-high: #9A3412;
+  --sev-medium: #854D0E;
+  --sev-low: #1E40AF;
+  --entity-tint: #F7F2E6;
+  --entity-border: #DFCFA8;
+  --entity-accent: #854D0E;
+  --rf-dot: #CFCBC2;
+}
+
+html[data-theme="dark"] {
+  --bg-ground: #121315;
+  --bg-rail: #17191C;
+  --bg-surface: #1A1C1F;
+  --bg-subtle: #22252A;
+  --bg-hover: #22252A;
+  --border-hairline: #2D3035;
+  --border-strong: #41464E;
+  --ink-primary: #F2F3F5;
+  --ink-secondary: #CBCFD6;
+  --ink-muted: #989FA9;
+  --accent: #2DD4BF;
+  --accent-hover: #5EEAD4;
+  --accent-ink: #072220;
+  --accent-soft: #122B29;
+  --ok: #34D399;
+  --ok-dot: #2DD4BF;
+  --ok-bg: #0F2920;
+  --ok-border: #1E4D3C;
+  --warn-bg: #2A2010;
+  --warn-border: #59411A;
+  --warn-ink: #FBBF24;
+  --err-bg: #2B1517;
+  --err-border: #5E2529;
+  --err-ink: #F87171;
+  --sev-critical: #F87171;
+  --sev-high: #FB923C;
+  --sev-medium: #FBBF24;
+  --sev-low: #60A5FA;
+  --entity-tint: #262116;
+  --entity-border: #524426;
+  --entity-accent: #FBBF24;
+  --rf-dot: #2D3035;
 }
 
 * {
@@ -27,30 +79,32 @@ html,
 body {
   background-color: var(--bg-ground);
   color: var(--ink-primary);
-  font-family: var(--font-ibm-plex-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: var(--font-instrument-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
 }
 
 .font-mono-code {
-  font-family: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: var(--font-ibm-plex-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* Quiet micro-interactions (design-taste-frontend rule 5 & ui-ux-pro-max) */
+/* Swiss Ops Ledger buttons */
 .btn-primary {
-  background-color: var(--brand-primary);
-  color: #FFFFFF;
-  border-radius: 6px;
+  background-color: var(--accent);
+  color: var(--accent-ink);
+  border: 1px solid var(--accent);
+  border-radius: 3px;
   font-weight: 500;
-  transition: background-color 150ms ease, transform 120ms ease;
+  transition: background-color 140ms ease, transform 100ms ease;
   cursor: pointer;
 }
 .btn-primary:hover:not(:disabled) {
-  background-color: var(--brand-primary-hover);
+  background-color: var(--accent-hover);
+  border-color: var(--accent-hover);
 }
 .btn-primary:active:not(:disabled) {
   transform: translateY(1px);
@@ -61,33 +115,111 @@ body {
 }
 
 .btn-secondary {
-  background-color: #FFFFFF;
+  background-color: var(--bg-surface);
   color: var(--ink-primary);
   border: 1px solid var(--border-strong);
-  border-radius: 6px;
+  border-radius: 3px;
   font-weight: 500;
-  transition: background-color 150ms ease, border-color 150ms ease, transform 120ms ease;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 100ms ease;
   cursor: pointer;
 }
 .btn-secondary:hover:not(:disabled) {
   background-color: var(--bg-subtle);
-  border-color: #94A3B8;
 }
 .btn-secondary:active:not(:disabled) {
   transform: translateY(1px);
+}
+.btn-secondary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .surface-card {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-hairline);
-  border-radius: 6px;
+  border-radius: 3px;
+}
+
+.swiss-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--ink-primary);
+}
+
+.field-input {
+  background-color: var(--bg-surface);
+  color: var(--ink-primary);
+  border: 1px solid var(--border-strong);
+  border-radius: 3px;
+  transition: border-color 140ms ease;
+}
+.field-input::placeholder {
+  color: var(--ink-muted);
+}
+.field-input:hover:not(:disabled) {
+  border-color: var(--ink-muted);
+}
+
+.banner-ok {
+  background-color: var(--ok-bg);
+  border: 1px solid var(--ok-border);
+  color: var(--ok);
+  border-radius: 3px;
+}
+.banner-err {
+  background-color: var(--err-bg);
+  border: 1px solid var(--err-border);
+  color: var(--err-ink);
+  border-radius: 3px;
+}
+.banner-warn {
+  background-color: var(--warn-bg);
+  border: 1px solid var(--warn-border);
+  color: var(--warn-ink);
+  border-radius: 3px;
+}
+.banner-info {
+  background-color: var(--accent-soft);
+  border: 1px solid var(--border-strong);
+  color: var(--accent);
+  border-radius: 3px;
 }
 
 .interactive-row {
-  transition: background-color 140ms ease;
+  transition: background-color 120ms ease;
 }
 .interactive-row:hover {
-  background-color: #F8FAFC;
+  background-color: var(--bg-hover);
+}
+
+/* ReactFlow theme overrides */
+.react-flow__controls {
+  box-shadow: none !important;
+  border: 1px solid var(--border-hairline) !important;
+  border-radius: 3px !important;
+  overflow: hidden;
+}
+.react-flow__controls button {
+  background-color: var(--bg-surface) !important;
+  color: var(--ink-primary) !important;
+  border-bottom: 1px solid var(--border-hairline) !important;
+  fill: var(--ink-primary) !important;
+}
+.react-flow__controls button:hover {
+  background-color: var(--bg-subtle) !important;
+}
+.react-flow__controls button:last-child {
+  border-bottom: none !important;
+}
+.react-flow__attribution {
+  background: var(--bg-surface) !important;
+  color: var(--ink-muted) !important;
+}
+.react-flow__attribution a {
+  color: var(--ink-muted) !important;
 }
 
 a:focus-visible,
@@ -95,7 +227,7 @@ button:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-  outline: 2px solid var(--brand-primary);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 

@@ -172,14 +172,20 @@ export default function IndicatorDetailPage() {
   }
 
   if (loading) {
-    return <div className="text-sm text-[#475569] py-8">Loading indicator...</div>;
+    return (
+      <div className="text-[13px] text-[var(--ink-muted)] py-8">
+        Loading indicator...
+      </div>
+    );
   }
   if (!ioc) {
     return (
       <div className="space-y-3 py-8">
-        <p className="text-sm font-medium text-red-700">Indicator not found.</p>
-        <Link href="/indicators" className="text-sm text-[#1E40AF] underline">
-          Back to Indicators
+        <p className="text-[13px] font-medium" style={{ color: "var(--sev-critical)" }}>
+          Indicator not found.
+        </p>
+        <Link href="/indicators" className="text-[13px] text-[var(--accent)] underline">
+          Back to indicators
         </Link>
       </div>
     );
@@ -190,28 +196,33 @@ export default function IndicatorDetailPage() {
       <div>
         <Link
           href="/indicators"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#475569] hover:text-[#0F172A] mb-3"
+          className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[var(--ink-muted)] hover:text-[var(--ink-primary)] mb-3"
         >
           <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
-          Back to Indicators
+          Back to indicators
         </Link>
 
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-[#E2E8F0]">
-          <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 pb-4 border-b border-[var(--border-hairline)]">
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center gap-2.5">
               <IocTypeBadge type={ioc.type} />
-              <h1 className="text-xl font-semibold font-mono-code text-[#0F172A] break-all">
+              <h1 className="text-[20px] font-semibold font-mono-code text-[var(--ink-primary)] break-all">
                 {ioc.value}
               </h1>
               <SeverityBadge severity={ioc.severity} />
               <StatusBadge status={ioc.status} />
             </div>
-            <p className="text-xs text-[#475569]">
+            <p className="text-[12px] text-[var(--ink-muted)] tabular-nums">
               Normalized:{" "}
-              <span className="font-mono-code">{ioc.valueNormalized}</span> · Source:{" "}
-              <strong className="text-[#0F172A]">{ioc.source.name}</strong> · First
-              seen: {formatLocalTime(ioc.firstSeen)} · Last seen:{" "}
-              {formatLocalTime(ioc.lastSeen)}
+              <span className="font-mono-code text-[var(--ink-secondary)]">
+                {ioc.valueNormalized}
+              </span>
+              {"  |  "}Source:{" "}
+              <strong className="font-medium text-[var(--ink-primary)]">
+                {ioc.source.name}
+              </strong>
+              {"  |  "}First seen: {formatLocalTime(ioc.firstSeen)}
+              {"  |  "}Last seen: {formatLocalTime(ioc.lastSeen)}
             </p>
           </div>
 
@@ -219,59 +230,64 @@ export default function IndicatorDetailPage() {
             type="button"
             onClick={handleEnrich}
             disabled={enriching}
-            className="btn-primary px-3.5 py-2 text-sm inline-flex items-center gap-2 self-start sm:self-auto"
+            className="btn-primary h-8 px-3.5 text-[13px] inline-flex items-center gap-2 self-start sm:self-auto shrink-0"
           >
             <RefreshCw
-              className={`w-4 h-4 ${enriching ? "animate-spin" : ""}`}
+              className={`w-3.5 h-3.5 ${enriching ? "animate-spin" : ""}`}
               aria-hidden="true"
             />
-            {enriching ? "Running Enrichment..." : "Run Enrichment"}
+            {enriching ? "Running enrichment..." : "Run enrichment"}
           </button>
         </div>
       </div>
 
       {message && (
-        <div
-          role="status"
-          className="px-4 py-2.5 text-xs rounded-md bg-blue-50 border border-blue-200 text-blue-900"
-        >
+        <div role="status" className="banner-info px-4 py-2.5 text-[12px]">
           {message}
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
         {/* Metadata Edit Form */}
-        <section className="surface-card p-4 space-y-3">
-          <h2 className="text-sm font-semibold text-[#0F172A]">
-            Lifecycle &amp; Confidence
-          </h2>
+        <section className="space-y-4">
+          <div className="swiss-section-head">
+            <h2 className="text-[14px] font-semibold text-[var(--ink-primary)]">
+              Lifecycle and confidence
+            </h2>
+          </div>
           <form onSubmit={handleSaveMeta} className="space-y-3">
             <div>
-              <label htmlFor="meta-status" className="block text-xs font-medium text-[#334155] mb-1">
+              <label
+                htmlFor="meta-status"
+                className="block text-[12px] font-medium text-[var(--ink-secondary)] mb-1"
+              >
                 Status
               </label>
               <select
                 id="meta-status"
                 value={editStatus}
                 onChange={(e) => setEditStatus(e.target.value)}
-                className="w-full px-2.5 py-1.5 text-sm border border-[#CBD5E1] rounded-md bg-white"
+                className="field-input w-full h-9 px-2.5 text-[13px]"
               >
                 <option value="active">Active (eligible for correlation)</option>
-                <option value="under_review">Under Review</option>
+                <option value="under_review">Under review</option>
                 <option value="inactive">Inactive (excluded from correlation)</option>
                 <option value="expired">Expired</option>
               </select>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label htmlFor="meta-sev" className="block text-xs font-medium text-[#334155] mb-1">
+                <label
+                  htmlFor="meta-sev"
+                  className="block text-[12px] font-medium text-[var(--ink-secondary)] mb-1"
+                >
                   Severity
                 </label>
                 <select
                   id="meta-sev"
                   value={editSeverity}
                   onChange={(e) => setEditSeverity(e.target.value)}
-                  className="w-full px-2.5 py-1.5 text-sm border border-[#CBD5E1] rounded-md bg-white"
+                  className="field-input w-full h-9 px-2.5 text-[13px]"
                 >
                   <option value="informational">Informational</option>
                   <option value="low">Low</option>
@@ -281,7 +297,10 @@ export default function IndicatorDetailPage() {
                 </select>
               </div>
               <div>
-                <label htmlFor="meta-conf" className="block text-xs font-medium text-[#334155] mb-1">
+                <label
+                  htmlFor="meta-conf"
+                  className="block text-[12px] font-medium text-[var(--ink-secondary)] mb-1"
+                >
                   Confidence (0–100)
                 </label>
                 <input
@@ -291,81 +310,79 @@ export default function IndicatorDetailPage() {
                   max={100}
                   value={editConfidence}
                   onChange={(e) => setEditConfidence(Number(e.target.value))}
-                  className="w-full px-2.5 py-1.5 text-sm tabular-nums border border-[#CBD5E1] rounded-md"
+                  className="field-input w-full h-9 px-2.5 text-[13px] tabular-nums"
                 />
               </div>
             </div>
             <div>
-              <label htmlFor="meta-notes" className="block text-xs font-medium text-[#334155] mb-1">
-                Analyst Notes
+              <label
+                htmlFor="meta-notes"
+                className="block text-[12px] font-medium text-[var(--ink-secondary)] mb-1"
+              >
+                Analyst notes
               </label>
               <textarea
                 id="meta-notes"
                 rows={3}
                 value={editNotes}
                 onChange={(e) => setEditNotes(e.target.value)}
-                className="w-full px-2.5 py-1.5 text-sm border border-[#CBD5E1] rounded-md"
+                className="field-input w-full px-2.5 py-1.5 text-[13px]"
               />
             </div>
             <button
               type="submit"
               disabled={saving}
-              className="btn-secondary w-full py-1.5 text-sm inline-flex items-center justify-center gap-1.5"
+              className="btn-secondary w-full h-8 text-[13px] inline-flex items-center justify-center gap-1.5"
             >
               <Save className="w-3.5 h-3.5" aria-hidden="true" />
-              {saving ? "Saving..." : "Save Changes"}
+              {saving ? "Saving..." : "Save changes"}
             </button>
           </form>
         </section>
 
         {/* Enrichment Provenance Panel */}
-        <section className="lg:col-span-2 surface-card p-4 space-y-3">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-sm font-semibold text-[#0F172A]">
-                Enrichment Results &amp; Provenance
-              </h2>
-              <p className="text-xs text-[#475569]">
-                Provider status, lookup timestamp, and returned attributes. Unconfigured providers are explicitly marked Unavailable.
-              </p>
-            </div>
+        <section className="lg:col-span-2 space-y-4">
+          <div className="swiss-section-head">
+            <h2 className="text-[14px] font-semibold text-[var(--ink-primary)]">
+              Enrichment results and provenance
+            </h2>
+            <span className="text-[12px] text-[var(--ink-muted)] tabular-nums">
+              {ioc.enrichmentResults.length} records
+            </span>
           </div>
 
           {ioc.enrichmentResults.length === 0 ? (
-            <div className="p-6 text-center border border-dashed border-[#CBD5E1] rounded-md">
+            <div className="py-8 text-center border border-dashed border-[var(--border-strong)] rounded-[3px]">
               <StatusBadge status="not_queried" />
-              <p className="text-xs text-[#475569] mt-2">
+              <p className="text-[12px] text-[var(--ink-muted)] mt-2 max-w-md mx-auto">
                 No enrichment lookup has been executed for this indicator yet. Click{" "}
-                <strong>Run Enrichment</strong> to query configured providers and local RFC classifiers.
+                <strong>Run enrichment</strong> to query configured providers and local RFC classifiers.
               </p>
             </div>
           ) : (
-            <div className="space-y-3">
+            <div className="divide-y divide-[var(--border-hairline)] border-b border-[var(--border-hairline)]">
               {ioc.enrichmentResults.map((enr) => (
-                <div
-                  key={enr.id}
-                  className="p-3 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] space-y-2"
-                >
+                <div key={enr.id} className="py-3.5 space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-semibold text-[#0F172A]">
+                    <div className="flex items-center gap-3">
+                      <span className="text-[13px] font-semibold text-[var(--ink-primary)]">
                         {enr.provider}
                       </span>
                       <StatusBadge status={enr.status} />
                     </div>
-                    <span className="text-[11px] text-[#475569] tabular-nums">
-                      Queried: {formatLocalTime(enr.queriedAt)}
+                    <span className="text-[11px] text-[var(--ink-muted)] tabular-nums">
+                      Queried {formatLocalTime(enr.queriedAt)}
                     </span>
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 text-xs">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 text-[12px]">
                     {Object.entries(enr.result).map(([k, v]) => {
                       if (k === "rawSummary") return null;
                       return (
                         <div key={k} className="flex gap-1.5">
-                          <span className="text-[#475569] capitalize shrink-0">
+                          <span className="text-[var(--ink-muted)] capitalize shrink-0">
                             {k}:
                           </span>
-                          <span className="text-[#0F172A] break-words">
+                          <span className="text-[var(--ink-primary)] break-words">
                             {v === null || v === undefined || v === ""
                               ? "Unavailable"
                               : String(v)}
@@ -382,31 +399,26 @@ export default function IndicatorDetailPage() {
       </div>
 
       {/* Relationships + Correlated Incidents */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <section className="surface-card p-4 space-y-3">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-sm font-semibold text-[#0F172A]">
-                Threat Entity Relationships
-              </h2>
-              <p className="text-xs text-[#475569]">
-                Every relationship requires a documented source and evidence.
-              </p>
-            </div>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+        <section className="space-y-4">
+          <div className="swiss-section-head">
+            <h2 className="text-[14px] font-semibold text-[var(--ink-primary)]">
+              Threat entity relationships
+            </h2>
             <button
               type="button"
               onClick={() => setShowRelForm((v) => !v)}
-              className="btn-secondary px-2.5 py-1 text-xs inline-flex items-center gap-1"
+              className="btn-secondary h-7 px-2.5 text-[12px] inline-flex items-center gap-1"
             >
               <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-              Add Link
+              Add link
             </button>
           </div>
 
           {showRelForm && (
             <form
               onSubmit={handleAddRel}
-              className="p-3 rounded-md bg-[#F8FAFC] border border-[#E2E8F0] space-y-2.5"
+              className="surface-card p-3.5 space-y-2.5 bg-[var(--bg-subtle)]"
             >
               <div className="grid grid-cols-2 gap-2">
                 <select
@@ -414,11 +426,11 @@ export default function IndicatorDetailPage() {
                   onChange={(e) =>
                     setRelForm({ ...relForm, entityType: e.target.value })
                   }
-                  className="px-2 py-1.5 text-xs border border-[#CBD5E1] rounded bg-white"
+                  className="field-input h-8 px-2 text-[12px]"
                 >
                   <option value="campaign">Campaign</option>
                   <option value="malware">Malware</option>
-                  <option value="threat_actor">Threat Actor</option>
+                  <option value="threat_actor">Threat actor</option>
                   <option value="tool">Tool</option>
                   <option value="infrastructure">Infrastructure</option>
                 </select>
@@ -427,7 +439,7 @@ export default function IndicatorDetailPage() {
                   onChange={(e) =>
                     setRelForm({ ...relForm, relationshipType: e.target.value })
                   }
-                  className="px-2 py-1.5 text-xs border border-[#CBD5E1] rounded bg-white"
+                  className="field-input h-8 px-2 text-[12px]"
                 >
                   <option value="indicates">indicates</option>
                   <option value="part_of">part_of</option>
@@ -444,7 +456,7 @@ export default function IndicatorDetailPage() {
                 onChange={(e) =>
                   setRelForm({ ...relForm, entityName: e.target.value })
                 }
-                className="w-full px-2.5 py-1.5 text-xs border border-[#CBD5E1] rounded bg-white"
+                className="field-input w-full h-8 px-2.5 text-[12px]"
               />
               <input
                 type="text"
@@ -454,7 +466,7 @@ export default function IndicatorDetailPage() {
                 onChange={(e) =>
                   setRelForm({ ...relForm, sourceName: e.target.value })
                 }
-                className="w-full px-2.5 py-1.5 text-xs border border-[#CBD5E1] rounded bg-white"
+                className="field-input w-full h-8 px-2.5 text-[12px]"
               />
               <textarea
                 required
@@ -465,10 +477,10 @@ export default function IndicatorDetailPage() {
                 onChange={(e) =>
                   setRelForm({ ...relForm, evidence: e.target.value })
                 }
-                className="w-full px-2.5 py-1.5 text-xs border border-[#CBD5E1] rounded bg-white"
+                className="field-input w-full px-2.5 py-1.5 text-[12px]"
               />
-              <div className="flex items-center justify-between">
-                <label className="inline-flex items-center gap-1.5 text-xs text-[#334155]">
+              <div className="flex items-center justify-between pt-1">
+                <label className="inline-flex items-center gap-1.5 text-[12px] text-[var(--ink-secondary)]">
                   <input
                     type="checkbox"
                     checked={relForm.isDemo}
@@ -476,45 +488,44 @@ export default function IndicatorDetailPage() {
                       setRelForm({ ...relForm, isDemo: e.target.checked })
                     }
                   />
-                  Mark as Demo/Illustrative
+                  Mark as demo
                 </label>
-                <button type="submit" className="btn-primary px-3 py-1 text-xs">
-                  Save Relationship
+                <button type="submit" className="btn-primary h-7 px-3 text-[12px]">
+                  Save link
                 </button>
               </div>
             </form>
           )}
 
           {ioc.relationships.length === 0 ? (
-            <p className="text-xs text-[#475569] py-4">
+            <p className="text-[12px] text-[var(--ink-muted)] py-4 border-b border-[var(--border-hairline)]">
               No relationships linked yet.
             </p>
           ) : (
-            <ul className="space-y-2.5">
+            <ul className="divide-y divide-[var(--border-hairline)] border-b border-[var(--border-hairline)]">
               {ioc.relationships.map((rel) => (
-                <li
-                  key={rel.id}
-                  className="p-3 rounded-md border border-[#E2E8F0] space-y-1"
-                >
+                <li key={rel.id} className="py-3 space-y-1">
                   <div className="flex items-center justify-between gap-2">
-                    <div className="text-xs font-medium text-[#0F172A]">
-                      <span className="font-mono-code text-[#1E40AF]">
+                    <div className="text-[13px] font-medium text-[var(--ink-primary)]">
+                      <span className="font-mono-code text-[var(--accent)]">
                         {rel.relationshipType}
                       </span>{" "}
-                      → {rel.entity.name}{" "}
-                      <span className="text-[#475569] uppercase text-[10px]">
+                      {rel.entity.name}{" "}
+                      <span className="text-[var(--ink-muted)] text-[11px] font-mono-code">
                         ({rel.entity.entityType.replace("_", " ")})
                       </span>
                     </div>
                     {rel.isDemo && (
-                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">
-                        Demo/Illustrative
+                      <span className="banner-warn text-[11px] px-1.5 py-[1px] rounded-[2px]">
+                        Demo
                       </span>
                     )}
                   </div>
-                  <p className="text-xs text-[#334155]">{rel.evidence}</p>
-                  <div className="text-[11px] text-[#475569]">
-                    Source: {rel.source.name} · Confidence: {rel.confidence}/100
+                  <p className="text-[12px] text-[var(--ink-secondary)]">
+                    {rel.evidence}
+                  </p>
+                  <div className="text-[11px] text-[var(--ink-muted)] tabular-nums">
+                    Source: {rel.source.name}, confidence {rel.confidence}/100
                   </div>
                 </li>
               ))}
@@ -522,38 +533,43 @@ export default function IndicatorDetailPage() {
           )}
         </section>
 
-        <section className="surface-card p-4 space-y-3">
-          <h2 className="text-sm font-semibold text-[#0F172A]">
-            Correlated Potential Incidents ({ioc.incidents.length})
-          </h2>
+        <section className="space-y-4">
+          <div className="swiss-section-head">
+            <h2 className="text-[14px] font-semibold text-[var(--ink-primary)]">
+              Correlated potential incidents
+            </h2>
+            <span className="text-[12px] text-[var(--ink-muted)] tabular-nums">
+              {ioc.incidents.length} matched
+            </span>
+          </div>
           {ioc.incidents.length === 0 ? (
-            <p className="text-xs text-[#475569] py-4">
+            <p className="text-[12px] text-[var(--ink-muted)] py-4 border-b border-[var(--border-hairline)]">
               No Wazuh alerts have matched this indicator yet.
             </p>
           ) : (
-            <ul className="space-y-2.5">
+            <ul className="divide-y divide-[var(--border-hairline)] border-b border-[var(--border-hairline)]">
               {ioc.incidents.map((inc) => (
                 <li
                   key={inc.id}
-                  className="p-3 rounded-md border border-[#E2E8F0] flex items-center justify-between gap-3"
+                  className="py-3 flex items-center justify-between gap-3 interactive-row"
                 >
                   <div className="min-w-0">
-                    <div className="text-xs font-medium text-[#0F172A]">
-                      {inc.event.agentName} · Rule {inc.event.ruleId} (Lvl{" "}
+                    <div className="text-[13px] font-medium text-[var(--ink-primary)]">
+                      {inc.event.agentName} — Rule {inc.event.ruleId} (level{" "}
                       {inc.wazuhRuleLevel})
                     </div>
-                    <div className="text-[11px] text-[#475569] font-mono-code">
+                    <div className="text-[11px] text-[var(--ink-muted)] font-mono-code">
                       {inc.matchedField} = {inc.matchedValue}
                     </div>
-                    <div className="text-[11px] text-[#475569] tabular-nums">
+                    <div className="text-[11px] text-[var(--ink-muted)] tabular-nums">
                       {formatLocalTime(inc.event.eventTimestamp)}
                     </div>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex items-center gap-3 shrink-0">
                     <StatusBadge status={inc.status} />
                     <Link
                       href={`/incidents/${inc.id}`}
-                      className="text-xs font-medium text-[#1E40AF] hover:underline"
+                      className="text-[12px] font-medium text-[var(--accent)] hover:underline"
                     >
                       Open
                     </Link>

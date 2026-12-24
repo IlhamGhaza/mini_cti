@@ -2,17 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import {
-  Activity,
-  AlertTriangle,
-  ArrowRight,
-  CheckCircle2,
-  Database,
-  FileUp,
-  Network,
-  RefreshCw,
-  XCircle,
-} from "lucide-react";
+import { CheckCircle2, RefreshCw, XCircle } from "lucide-react";
 import {
   IocTypeBadge,
   SeverityBadge,
@@ -136,37 +126,77 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-[#E2E8F0]">
+      {/* Header Row */}
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-[#0F172A]">
-            Threat Intelligence &amp; SOC Triage Overview
+          <h1 className="text-[24px] font-semibold tracking-[-0.025em] leading-tight text-[var(--ink-primary)]">
+            Threat Intelligence Overview
           </h1>
-          <p className="text-sm text-[#475569] mt-1">
-            Operational IOC catalog correlated with live Wazuh Indexer security alerts.
+          <p className="text-[13px] text-[var(--ink-muted)] mt-1.5 max-w-[62ch]">
+            Active IOC inventory correlated against Wazuh Indexer security alerts for SOC L1 triage.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <Link
+            href="/indicators"
+            className="btn-secondary h-8 px-3 text-[13px] inline-flex items-center"
+          >
+            Manage IOCs
+          </Link>
           <button
             type="button"
             onClick={handleQuickSync}
             disabled={syncing}
-            className="btn-primary px-3.5 py-2 text-sm inline-flex items-center gap-2"
+            className="btn-primary h-8 px-3.5 text-[13px] inline-flex items-center gap-2"
           >
             <RefreshCw
-              className={`w-4 h-4 ${syncing ? "animate-spin" : ""}`}
+              className={`w-3.5 h-3.5 ${syncing ? "animate-spin" : ""}`}
               aria-hidden="true"
             />
             {syncing ? "Syncing Wazuh..." : "Sync Wazuh Alerts"}
           </button>
-          <Link
-            href="/indicators"
-            className="btn-secondary px-3.5 py-2 text-sm inline-flex items-center gap-1.5"
-          >
-            Manage IOCs
-            <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-          </Link>
+        </div>
+      </div>
+
+      {/* Inline Wazuh Health Strip */}
+      <div className="pt-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-[12px] text-[var(--ink-muted)] border-t border-[var(--border-hairline)]">
+        <div className="flex items-center gap-2">
+          <span
+            className="w-[7px] h-[7px] rounded-full shrink-0"
+            style={{
+              backgroundColor: data?.wazuhHealth.reachable
+                ? "var(--ok-dot)"
+                : data?.wazuhHealth.configured
+                  ? "var(--sev-critical)"
+                  : "var(--ink-muted)",
+            }}
+            aria-hidden="true"
+          />
+          <span>
+            <strong className="font-medium text-[var(--ink-primary)]">Wazuh Indexer:</strong>{" "}
+            {loading ? (
+              "Checking connection..."
+            ) : data?.wazuhHealth.reachable ? (
+              <>
+                {data.wazuhHealth.clusterName ?? "wazuh-cluster"} (
+                <code className="font-mono-code text-[11px] text-[var(--ink-secondary)]">
+                  {data.wazuhHealth.indexPattern}
+                </code>
+                )
+              </>
+            ) : (
+              <span style={{ color: "var(--sev-critical)" }}>
+                {data?.wazuhHealth.error ?? "Disconnected"}
+              </span>
+            )}
+          </span>
+        </div>
+        <div className="tabular-nums">
+          Last sync:{" "}
+          <span className="font-medium text-[var(--ink-secondary)]">
+            {formatLocalTime(data?.syncState?.lastSyncedAt)}
+          </span>
         </div>
       </div>
 
@@ -174,163 +204,110 @@ export default function DashboardPage() {
       {syncBanner && (
         <div
           role="status"
-          className={`px-4 py-3 rounded-md border text-sm flex items-start gap-2.5 ${
-            syncBanner.kind === "ok"
-              ? "bg-emerald-50 border-emerald-200 text-emerald-900"
-              : "bg-red-50 border-red-200 text-red-900"
+          className={`px-4 py-2.5 text-[13px] flex items-start gap-2.5 ${
+            syncBanner.kind === "ok" ? "banner-ok" : "banner-err"
           }`}
         >
           {syncBanner.kind === "ok" ? (
-            <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0 text-emerald-700" />
+            <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0" />
           ) : (
-            <XCircle className="w-4 h-4 mt-0.5 shrink-0 text-red-700" />
+            <XCircle className="w-4 h-4 mt-0.5 shrink-0" />
           )}
           <span>{syncBanner.text}</span>
         </div>
       )}
 
-      {/* Wazuh Integration Health Strip */}
-      <div className="surface-card px-4 py-3 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <span
-            className={`w-2.5 h-2.5 rounded-full shrink-0 ${
-              data?.wazuhHealth.reachable
-                ? "bg-emerald-600"
-                : data?.wazuhHealth.configured
-                  ? "bg-red-600"
-                  : "bg-slate-400"
-            }`}
-            aria-hidden="true"
-          />
-          <div className="text-sm">
-            <span className="font-medium text-[#0F172A]">Wazuh Indexer: </span>
-            {loading ? (
-              <span className="text-[#475569]">Checking connection...</span>
-            ) : data?.wazuhHealth.reachable ? (
-              <span className="text-[#334155]">
-                Connected ({data.wazuhHealth.clusterName ?? "wazuh-cluster"} ·{" "}
-                <span className="font-mono-code text-xs">
-                  {data.wazuhHealth.indexPattern}
-                </span>
-                )
-              </span>
-            ) : (
-              <span className="text-red-700">
-                {data?.wazuhHealth.error ?? "Disconnected"}
-              </span>
-            )}
-          </div>
-        </div>
-        <div className="text-xs text-[#475569] tabular-nums">
-          Last successful sync:{" "}
-          <span className="font-medium text-[#0F172A]">
-            {formatLocalTime(data?.syncState?.lastSyncedAt)}
-          </span>
-        </div>
-      </div>
-
-      {/* KPI Row */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      {/* 4-Column Horizontal Hairline KPI Strip */}
+      <div
+        className="grid grid-cols-2 lg:grid-cols-4 border-y border-[var(--border-hairline)]"
+        role="region"
+        aria-label="Operational summary"
+      >
         <Link
           href="/indicators"
-          className="surface-card p-4 hover:border-[#94A3B8] transition-colors block"
+          className="py-4 pr-5 flex flex-col gap-1 interactive-row"
         >
-          <div className="flex items-center justify-between text-xs font-medium text-[#475569]">
-            <span>Active Indicators</span>
-            <Database className="w-4 h-4 text-[#1E40AF]" aria-hidden="true" />
-          </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-semibold tabular-nums text-[#0F172A]">
-              {data?.counts.activeIndicators ?? "—"}
-            </span>
-            <span className="text-xs text-[#475569]">
-              of {data?.counts.totalIndicators ?? 0} total
-            </span>
-          </div>
+          <span className="text-[12px] font-medium text-[var(--ink-muted)]">
+            Active indicators
+          </span>
+          <span className="text-[28px] font-semibold tracking-[-0.03em] leading-[1.1] tabular-nums text-[var(--ink-primary)]">
+            {data?.counts.activeIndicators ?? "—"}
+          </span>
+          <span className="text-[12px] text-[var(--ink-muted)] tabular-nums">
+            {data?.counts.totalIndicators ?? 0} total cataloged
+          </span>
         </Link>
 
         <Link
           href="/incidents"
-          className="surface-card p-4 hover:border-[#94A3B8] transition-colors block"
+          className="py-4 pl-5 pr-5 border-l border-[var(--border-hairline)] flex flex-col gap-1 interactive-row"
         >
-          <div className="flex items-center justify-between text-xs font-medium text-[#475569]">
-            <span>Open Potential Incidents</span>
-            <AlertTriangle className="w-4 h-4 text-[#DC2626]" aria-hidden="true" />
-          </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-semibold tabular-nums text-[#0F172A]">
-              {data?.counts.openIncidents ?? "—"}
-            </span>
-            <span className="text-xs text-[#475569]">
-              of {data?.counts.totalIncidents ?? 0} total
-            </span>
-          </div>
+          <span className="text-[12px] font-medium text-[var(--ink-muted)]">
+            Open incidents
+          </span>
+          <span className="text-[28px] font-semibold tracking-[-0.03em] leading-[1.1] tabular-nums text-[var(--ink-primary)]">
+            {data?.counts.openIncidents ?? "—"}
+          </span>
+          <span className="text-[12px] text-[var(--ink-muted)] tabular-nums">
+            {data?.counts.totalIncidents ?? 0} total correlated
+          </span>
         </Link>
 
         <Link
           href="/events"
-          className="surface-card p-4 hover:border-[#94A3B8] transition-colors block"
+          className="py-4 pr-5 lg:pl-5 border-t lg:border-t-0 lg:border-l border-[var(--border-hairline)] flex flex-col gap-1 interactive-row"
         >
-          <div className="flex items-center justify-between text-xs font-medium text-[#475569]">
-            <span>Wazuh Events Stored</span>
-            <Activity className="w-4 h-4 text-[#0284C7]" aria-hidden="true" />
-          </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-semibold tabular-nums text-[#0F172A]">
-              {data?.counts.wazuhEventsCount ?? "—"}
-            </span>
-            <span className="text-xs text-[#475569]">normalized alerts</span>
-          </div>
+          <span className="text-[12px] font-medium text-[var(--ink-muted)]">
+            Wazuh events stored
+          </span>
+          <span className="text-[28px] font-semibold tracking-[-0.03em] leading-[1.1] tabular-nums text-[var(--ink-primary)]">
+            {data?.counts.wazuhEventsCount ?? "—"}
+          </span>
+          <span className="text-[12px] text-[var(--ink-muted)]">
+            normalized alerts
+          </span>
         </Link>
 
         <Link
           href="/graph"
-          className="surface-card p-4 hover:border-[#94A3B8] transition-colors block"
+          className="py-4 pl-5 border-t lg:border-t-0 border-l border-[var(--border-hairline)] flex flex-col gap-1 interactive-row"
         >
-          <div className="flex items-center justify-between text-xs font-medium text-[#475569]">
-            <span>Evidenced Relationships</span>
-            <Network className="w-4 h-4 text-[#047857]" aria-hidden="true" />
-          </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-semibold tabular-nums text-[#0F172A]">
-              {data?.counts.relationshipsCount ?? "—"}
-            </span>
-            <span className="text-xs text-[#475569]">
-              {data?.counts.ingestionRunsCount ?? 0} ingestion runs
-            </span>
-          </div>
+          <span className="text-[12px] font-medium text-[var(--ink-muted)]">
+            Evidenced links
+          </span>
+          <span className="text-[28px] font-semibold tracking-[-0.03em] leading-[1.1] tabular-nums text-[var(--ink-primary)]">
+            {data?.counts.relationshipsCount ?? "—"}
+          </span>
+          <span className="text-[12px] text-[var(--ink-muted)] tabular-nums">
+            {data?.counts.ingestionRunsCount ?? 0} ingestion runs
+          </span>
         </Link>
       </div>
 
-      {/* Main Grid: Recent Incidents + Recent Ingestions */}
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+      {/* Main Grid: Incidents Ledger + Ingestion List */}
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_300px] gap-8 items-start">
         {/* Recent Potential Incidents */}
-        <section className="xl:col-span-2 surface-card overflow-hidden">
-          <div className="px-4 py-3.5 border-b border-[#E2E8F0] flex items-center justify-between">
-            <div>
-              <h2 className="text-sm font-semibold text-[#0F172A]">
-                Recent Potential Incidents
-              </h2>
-              <p className="text-xs text-[#475569]">
-                Exact IOC matches against Wazuh telemetry awaiting SOC L1 triage.
-              </p>
-            </div>
+        <section>
+          <div className="swiss-section-head">
+            <h2 className="text-[14px] font-semibold tracking-[-0.01em] text-[var(--ink-primary)]">
+              Recent potential incidents
+            </h2>
             <Link
               href="/incidents"
-              className="text-xs font-medium text-[#1E40AF] hover:underline"
+              className="text-[12px] font-medium text-[var(--accent)] hover:underline"
             >
-              View triage queue
+              Open triage queue
             </Link>
           </div>
 
           {!data || data.recentIncidents.length === 0 ? (
-            <div className="p-8 text-center">
-              <p className="text-sm font-medium text-[#0F172A]">
+            <div className="py-10 text-center border-b border-[var(--border-hairline)]">
+              <p className="text-[13px] font-medium text-[var(--ink-primary)]">
                 No correlated incidents yet
               </p>
-              <p className="text-xs text-[#475569] mt-1 max-w-md mx-auto">
+              <p className="text-[12px] text-[var(--ink-muted)] mt-1 max-w-md mx-auto">
                 Emit a synthetic event containing an active IOC (e.g.{" "}
-                <code className="font-mono-code bg-slate-100 px-1 py-0.5 rounded">
+                <code className="font-mono-code bg-[var(--bg-subtle)] px-1 py-0.5 rounded-[2px] text-[var(--ink-primary)]">
                   198.51.100.25
                 </code>
                 ) via Wazuh agent, then click <strong>Sync Wazuh Alerts</strong>.
@@ -338,53 +315,52 @@ export default function DashboardPage() {
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-xs font-medium text-[#475569]">
-                  <tr>
-                    <th className="px-4 py-2.5">Matched Observable</th>
-                    <th className="px-4 py-2.5">Asset &amp; Rule</th>
-                    <th className="px-4 py-2.5">IOC Sev / Conf</th>
-                    <th className="px-4 py-2.5">Status</th>
-                    <th className="px-4 py-2.5 text-right">Action</th>
+              <table className="w-full border-collapse text-left text-[13px]">
+                <thead>
+                  <tr className="border-b border-[var(--border-hairline)] text-[12px] font-medium text-[var(--ink-muted)]">
+                    <th className="py-2.5 pr-3 font-medium">Severity</th>
+                    <th className="py-2.5 pr-3 font-medium">Observable</th>
+                    <th className="py-2.5 pr-3 font-medium">Host and rule</th>
+                    <th className="py-2.5 pr-3 font-medium">Confidence</th>
+                    <th className="py-2.5 pr-3 font-medium">Status</th>
+                    <th className="py-2.5 text-right font-medium">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E2E8F0]">
+                <tbody className="divide-y divide-[var(--border-hairline)]">
                   {data.recentIncidents.map((inc) => (
                     <tr key={inc.id} className="interactive-row">
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-2">
+                      <td className="py-3 pr-3 align-top">
+                        <SeverityBadge severity={inc.severity} />
+                      </td>
+                      <td className="py-3 pr-3 align-top">
+                        <div className="flex items-center gap-1.5 flex-wrap">
                           <IocTypeBadge type={inc.indicator.type} />
-                          <span className="font-mono-code text-xs font-medium text-[#0F172A]">
+                          <span className="font-mono-code text-[12px] font-medium text-[var(--ink-primary)] break-all">
                             {inc.matchedValue}
                           </span>
                         </div>
-                        <div className="text-[11px] text-[#475569] font-mono-code mt-0.5">
+                        <div className="text-[11px] text-[var(--ink-muted)] font-mono-code mt-0.5">
                           {inc.matchedField}
                         </div>
                       </td>
-                      <td className="px-4 py-3">
-                        <div className="text-xs font-medium text-[#0F172A]">
+                      <td className="py-3 pr-3 align-top">
+                        <div className="text-[13px] text-[var(--ink-primary)]">
                           {inc.event.agentName}
                         </div>
-                        <div className="text-[11px] text-[#475569]">
-                          Rule {inc.event.ruleId} (Lvl {inc.wazuhRuleLevel})
+                        <div className="text-[11px] text-[var(--ink-muted)] font-mono-code mt-0.5 tabular-nums">
+                          Rule {inc.event.ruleId} (level {inc.wazuhRuleLevel})
                         </div>
                       </td>
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-2">
-                          <SeverityBadge severity={inc.severity} />
-                          <span className="text-xs tabular-nums text-[#334155]">
-                            {inc.confidence}%
-                          </span>
-                        </div>
+                      <td className="py-3 pr-3 align-top tabular-nums text-[var(--ink-secondary)]">
+                        {inc.confidence}%
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="py-3 pr-3 align-top">
                         <StatusBadge status={inc.status} />
                       </td>
-                      <td className="px-4 py-3 text-right">
+                      <td className="py-3 align-top text-right whitespace-nowrap">
                         <Link
                           href={`/incidents/${inc.id}`}
-                          className="text-xs font-medium text-[#1E40AF] hover:underline"
+                          className="text-[12px] font-medium text-[var(--accent)] hover:underline"
                         >
                           Triage
                         </Link>
@@ -398,53 +374,51 @@ export default function DashboardPage() {
         </section>
 
         {/* Recent Ingestions */}
-        <section className="surface-card overflow-hidden">
-          <div className="px-4 py-3.5 border-b border-[#E2E8F0] flex items-center justify-between">
-            <div>
-              <h2 className="text-sm font-semibold text-[#0F172A]">
-                Recent Ingestion Runs
-              </h2>
-              <p className="text-xs text-[#475569]">JSON / CSV import audit log</p>
-            </div>
+        <aside>
+          <div className="swiss-section-head">
+            <h2 className="text-[14px] font-semibold tracking-[-0.01em] text-[var(--ink-primary)]">
+              Recent ingestion runs
+            </h2>
             <Link
               href="/ingestions"
-              className="text-xs font-medium text-[#1E40AF] hover:underline inline-flex items-center gap-1"
+              className="text-[12px] font-medium text-[var(--accent)] hover:underline"
             >
-              <FileUp className="w-3.5 h-3.5" aria-hidden="true" />
               Import
             </Link>
           </div>
 
           {!data || data.recentIngestions.length === 0 ? (
-            <div className="p-6 text-center text-xs text-[#475569]">
+            <div className="py-8 text-[12px] text-[var(--ink-muted)] border-b border-[var(--border-hairline)]">
               No file ingestion runs recorded yet. Go to{" "}
-              <Link href="/ingestions" className="text-[#1E40AF] underline">
+              <Link href="/ingestions" className="text-[var(--accent)] underline">
                 Ingestion
               </Link>{" "}
               to import sample JSON or CSV indicators.
             </div>
           ) : (
-            <ul className="divide-y divide-[#E2E8F0]">
+            <ul className="divide-y divide-[var(--border-hairline)]">
               {data.recentIngestions.map((run) => (
-                <li key={run.id} className="px-4 py-3 interactive-row">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-medium text-[#0F172A] truncate">
+                <li key={run.id} className="py-3 interactive-row">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="font-mono-code text-[12px] font-medium text-[var(--ink-primary)] truncate">
                       {run.filename}
                     </span>
                     <StatusBadge status={run.status} />
                   </div>
-                  <div className="mt-1.5 flex items-center justify-between text-[11px] text-[#475569] tabular-nums">
+                  <div className="mt-1 flex items-center justify-between text-[12px] text-[var(--ink-muted)] tabular-nums">
                     <span>
-                      +{run.acceptedCount} acc · {run.duplicateCount} dup ·{" "}
+                      {run.acceptedCount} acc, {run.duplicateCount} dup,{" "}
                       {run.rejectedCount} rej
                     </span>
-                    <span className="uppercase font-mono-code">{run.format}</span>
+                    <span className="uppercase font-mono-code text-[11px]">
+                      {run.format}
+                    </span>
                   </div>
                 </li>
               ))}
             </ul>
           )}
-        </section>
+        </aside>
       </div>
     </div>
   );

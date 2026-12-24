@@ -65,27 +65,27 @@ export default function IncidentsPage() {
 
   return (
     <div className="space-y-5">
-      <div className="pb-4 border-b border-[#E2E8F0]">
-        <h1 className="text-2xl font-semibold tracking-tight text-[#0F172A]">
-          Potential Incidents — SOC L1 Triage Queue
+      <div className="pb-4 border-b border-[var(--border-hairline)]">
+        <h1 className="text-[24px] font-semibold tracking-[-0.025em] leading-tight text-[var(--ink-primary)]">
+          Potential Incidents
         </h1>
-        <p className="text-sm text-[#475569] mt-1">
-          Each record represents an exact IOC match against a Wazuh alert. Validate context and evidence before escalating.
+        <p className="text-[13px] text-[var(--ink-muted)] mt-1">
+          Exact IOC matches against Wazuh alerts awaiting SOC L1 validation and escalation.
         </p>
       </div>
 
-      <div className="surface-card p-3 flex flex-wrap gap-2.5">
+      <div className="flex flex-wrap gap-2">
         <select
           aria-label="Filter by status"
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="px-2.5 py-1.5 text-sm border border-[#CBD5E1] rounded-md bg-white"
+          className="field-input h-9 px-2.5 text-[13px]"
         >
-          <option value="all">All Statuses</option>
+          <option value="all">All statuses</option>
           <option value="new">New</option>
-          <option value="under_review">Under Review</option>
+          <option value="under_review">Under review</option>
           <option value="escalated">Escalated</option>
-          <option value="false_positive">False Positive</option>
+          <option value="false_positive">False positive</option>
           <option value="closed">Closed</option>
         </select>
 
@@ -93,9 +93,9 @@ export default function IncidentsPage() {
           aria-label="Filter by severity"
           value={severityFilter}
           onChange={(e) => setSeverityFilter(e.target.value)}
-          className="px-2.5 py-1.5 text-sm border border-[#CBD5E1] rounded-md bg-white"
+          className="field-input h-9 px-2.5 text-[13px]"
         >
-          <option value="all">All IOC Severities</option>
+          <option value="all">All IOC severities</option>
           <option value="critical">Critical</option>
           <option value="high">High</option>
           <option value="medium">Medium</option>
@@ -104,76 +104,83 @@ export default function IncidentsPage() {
         </select>
       </div>
 
-      <div className="surface-card overflow-hidden">
+      <section>
+        <div className="swiss-section-head">
+          <h2 className="text-[14px] font-semibold text-[var(--ink-primary)]">
+            SOC L1 triage queue
+          </h2>
+          <span className="text-[12px] text-[var(--ink-muted)] tabular-nums">
+            {items.length} records
+          </span>
+        </div>
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-xs font-medium text-[#475569]">
-              <tr>
-                <th className="px-4 py-2.5">Matched IOC &amp; Field</th>
-                <th className="px-4 py-2.5">Asset &amp; Wazuh Rule</th>
-                <th className="px-4 py-2.5">IOC Severity / Conf</th>
-                <th className="px-4 py-2.5">Wazuh Level</th>
-                <th className="px-4 py-2.5">Event Time</th>
-                <th className="px-4 py-2.5">Status</th>
-                <th className="px-4 py-2.5 text-right">Triage</th>
+          <table className="w-full border-collapse text-left text-[13px]">
+            <thead>
+              <tr className="border-b border-[var(--border-hairline)] text-[12px] font-medium text-[var(--ink-muted)]">
+                <th className="py-2.5 pr-3 font-medium">Severity</th>
+                <th className="py-2.5 pr-3 font-medium">Matched IOC and field</th>
+                <th className="py-2.5 pr-3 font-medium">Asset and rule</th>
+                <th className="py-2.5 pr-3 font-medium">Confidence</th>
+                <th className="py-2.5 pr-3 font-medium">Wazuh level</th>
+                <th className="py-2.5 pr-3 font-medium">Event time</th>
+                <th className="py-2.5 pr-3 font-medium">Status</th>
+                <th className="py-2.5 text-right font-medium">Triage</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E2E8F0]">
+            <tbody className="divide-y divide-[var(--border-hairline)]">
               {loading ? (
                 <tr>
-                  <td colSpan={7} className="px-4 py-8 text-center text-xs text-[#475569]">
+                  <td colSpan={8} className="py-10 text-center text-[12px] text-[var(--ink-muted)]">
                     Loading potential incidents...
                   </td>
                 </tr>
               ) : items.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-4 py-8 text-center text-xs text-[#475569]">
+                  <td colSpan={8} className="py-10 text-center text-[12px] text-[var(--ink-muted)]">
                     No potential incidents found. Sync Wazuh alerts containing an active IOC to generate one.
                   </td>
                 </tr>
               ) : (
                 items.map((inc) => (
                   <tr key={inc.id} className="interactive-row">
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-2">
+                    <td className="py-3 pr-3 align-top">
+                      <SeverityBadge severity={inc.severity} />
+                    </td>
+                    <td className="py-3 pr-3 align-top">
+                      <div className="flex items-center gap-1.5 flex-wrap">
                         <IocTypeBadge type={inc.indicator.type} />
-                        <span className="font-mono-code text-xs font-medium text-[#0F172A]">
+                        <span className="font-mono-code text-[12px] font-medium text-[var(--ink-primary)] break-all">
                           {inc.matchedValue}
                         </span>
                       </div>
-                      <div className="text-[11px] font-mono-code text-[#475569] mt-0.5">
-                        {inc.matchedField} · {inc.indicator.source.name}
+                      <div className="text-[11px] font-mono-code text-[var(--ink-muted)] mt-0.5">
+                        {inc.matchedField} ({inc.indicator.source.name})
                       </div>
                     </td>
-                    <td className="px-4 py-3">
-                      <div className="text-xs font-medium text-[#0F172A]">
+                    <td className="py-3 pr-3 align-top">
+                      <div className="text-[13px] text-[var(--ink-primary)]">
                         {inc.event.agentName}
                       </div>
-                      <div className="text-[11px] text-[#475569]">
+                      <div className="text-[11px] font-mono-code text-[var(--ink-muted)]">
                         Rule {inc.event.ruleId}
                       </div>
                     </td>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-2">
-                        <SeverityBadge severity={inc.severity} />
-                        <span className="text-xs tabular-nums text-[#334155]">
-                          {inc.confidence}%
-                        </span>
-                      </div>
+                    <td className="py-3 pr-3 align-top text-[12px] tabular-nums text-[var(--ink-secondary)]">
+                      {inc.confidence}%
                     </td>
-                    <td className="px-4 py-3 text-xs tabular-nums text-[#0F172A]">
+                    <td className="py-3 pr-3 align-top text-[12px] tabular-nums text-[var(--ink-primary)] whitespace-nowrap">
                       Level {inc.wazuhRuleLevel}
                     </td>
-                    <td className="px-4 py-3 text-xs tabular-nums text-[#475569]">
+                    <td className="py-3 pr-3 align-top text-[12px] tabular-nums text-[var(--ink-muted)] whitespace-nowrap">
                       {formatLocalTime(inc.event.eventTimestamp)}
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="py-3 pr-3 align-top">
                       <StatusBadge status={inc.status} />
                     </td>
-                    <td className="px-4 py-3 text-right">
+                    <td className="py-3 align-top text-right whitespace-nowrap">
                       <Link
                         href={`/incidents/${inc.id}`}
-                        className="btn-secondary px-2.5 py-1 text-xs inline-block"
+                        className="text-[12px] font-medium text-[var(--accent)] hover:underline"
                       >
                         Review ({inc._count.evidence})
                       </Link>
@@ -184,7 +191,7 @@ export default function IncidentsPage() {
             </tbody>
           </table>
         </div>
-      </div>
+      </section>
     </div>
   );
 }

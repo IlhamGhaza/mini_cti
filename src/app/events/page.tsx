@@ -99,12 +99,12 @@ export default function WazuhEventsPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-[#E2E8F0]">
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 pb-4 border-b border-[var(--border-hairline)]">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-[#0F172A]">
+          <h1 className="text-[24px] font-semibold tracking-[-0.025em] leading-tight text-[var(--ink-primary)]">
             Wazuh Security Events
           </h1>
-          <p className="text-sm text-[#475569] mt-1">
+          <p className="text-[13px] text-[var(--ink-muted)] mt-1">
             Server-side synced Wazuh Indexer alerts with extracted observables and exact IOC correlation status.
           </p>
         </div>
@@ -113,38 +113,38 @@ export default function WazuhEventsPage() {
             type="button"
             disabled={syncing}
             onClick={() => runSync("100100")}
-            className="btn-secondary px-3 py-2 text-xs inline-flex items-center gap-1.5"
+            className="btn-secondary h-8 px-3 text-[12px] inline-flex items-center"
           >
-            Sync Rule 100100 (Demo)
+            Sync rule 100100
           </button>
           <button
             type="button"
             disabled={syncing}
             onClick={() => runSync()}
-            className="btn-primary px-3.5 py-2 text-sm inline-flex items-center gap-2"
+            className="btn-primary h-8 px-3.5 text-[13px] inline-flex items-center gap-2"
           >
             <RefreshCw
-              className={`w-4 h-4 ${syncing ? "animate-spin" : ""}`}
+              className={`w-3.5 h-3.5 ${syncing ? "animate-spin" : ""}`}
               aria-hidden="true"
             />
-            {syncing ? "Syncing..." : "Sync All Alerts (24h)"}
+            {syncing ? "Syncing..." : "Sync all alerts (24h)"}
           </button>
         </div>
       </div>
 
       {syncMsg && (
-        <div className="px-4 py-2.5 text-xs rounded-md bg-emerald-50 border border-emerald-200 text-emerald-900">
+        <div role="status" className="banner-ok px-4 py-2.5 text-[12px]">
           {syncMsg}
         </div>
       )}
       {syncError && (
-        <div className="px-4 py-2.5 text-xs rounded-md bg-red-50 border border-red-200 text-red-900">
+        <div role="alert" className="banner-err px-4 py-2.5 text-[12px]">
           {syncError}
         </div>
       )}
 
       {/* Filter Bar */}
-      <div className="surface-card p-3 flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <input
           type="text"
           value={ruleFilter}
@@ -154,9 +154,9 @@ export default function WazuhEventsPage() {
           }}
           placeholder="Filter by Rule ID (e.g. 100100)"
           aria-label="Filter by Wazuh Rule ID"
-          className="px-3 py-1.5 text-sm border border-[#CBD5E1] rounded-md bg-white w-56"
+          className="field-input h-9 px-3 text-[13px] w-60"
         />
-        <label className="inline-flex items-center gap-2 text-xs font-medium text-[#334155] cursor-pointer">
+        <label className="inline-flex items-center gap-2 text-[12px] font-medium text-[var(--ink-secondary)] cursor-pointer">
           <input
             type="checkbox"
             checked={matchedOnly}
@@ -169,25 +169,34 @@ export default function WazuhEventsPage() {
         </label>
       </div>
 
-      {/* Events Table */}
-      <div className="surface-card overflow-hidden">
+      {/* Events Ledger */}
+      <section>
+        <div className="swiss-section-head">
+          <h2 className="text-[14px] font-semibold text-[var(--ink-primary)]">
+            Event log
+          </h2>
+          <span className="text-[12px] text-[var(--ink-muted)] tabular-nums">
+            {total} total
+          </span>
+        </div>
+
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#475569]">
-              <tr>
-                <th className="px-3 py-2.5 w-8"></th>
-                <th className="px-3 py-2.5">Timestamp</th>
-                <th className="px-3 py-2.5">Agent</th>
-                <th className="px-3 py-2.5">Wazuh Rule</th>
-                <th className="px-3 py-2.5">Extracted Observables</th>
-                <th className="px-3 py-2.5">Correlation</th>
+          <table className="w-full border-collapse text-left text-[12px]">
+            <thead>
+              <tr className="border-b border-[var(--border-hairline)] text-[var(--ink-muted)]">
+                <th className="py-2.5 pr-2 w-7"></th>
+                <th className="py-2.5 pr-3 font-medium">Timestamp</th>
+                <th className="py-2.5 pr-3 font-medium">Agent</th>
+                <th className="py-2.5 pr-3 font-medium">Wazuh rule</th>
+                <th className="py-2.5 pr-3 font-medium">Extracted observables</th>
+                <th className="py-2.5 font-medium">Correlation</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E2E8F0]">
+            <tbody className="divide-y divide-[var(--border-hairline)]">
               {events.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-4 py-8 text-center text-[#475569]">
-                    No Wazuh events stored yet. Click <strong>Sync All Alerts</strong> to fetch from Wazuh Indexer.
+                  <td colSpan={6} className="py-10 text-center text-[var(--ink-muted)]">
+                    No Wazuh events stored yet. Click <strong>Sync all alerts (24h)</strong> to fetch from Wazuh Indexer.
                   </td>
                 </tr>
               ) : (
@@ -196,12 +205,12 @@ export default function WazuhEventsPage() {
                   return (
                     <Fragment key={ev.id}>
                       <tr className="interactive-row">
-                        <td className="px-3 py-2.5">
+                        <td className="py-3 pr-2 align-top">
                           <button
                             type="button"
                             onClick={() => setExpandedId(isOpen ? null : ev.id)}
                             aria-label="Toggle raw Wazuh JSON"
-                            className="p-0.5 text-[#475569] hover:text-[#0F172A] cursor-pointer"
+                            className="p-0.5 text-[var(--ink-muted)] hover:text-[var(--ink-primary)] cursor-pointer"
                           >
                             {isOpen ? (
                               <ChevronDown className="w-4 h-4" />
@@ -210,65 +219,64 @@ export default function WazuhEventsPage() {
                             )}
                           </button>
                         </td>
-                        <td className="px-3 py-2.5 tabular-nums whitespace-nowrap text-[#334155]">
+                        <td className="py-3 pr-3 align-top tabular-nums whitespace-nowrap text-[var(--ink-secondary)]">
                           {formatLocalTime(ev.eventTimestamp)}
-                          <div className="text-[10px] font-mono-code text-[#64748B]">
+                          <div className="text-[11px] font-mono-code text-[var(--ink-muted)]">
                             _id: {ev.externalId.slice(0, 14)}…
                           </div>
                         </td>
-                        <td className="px-3 py-2.5 font-medium text-[#0F172A]">
+                        <td className="py-3 pr-3 align-top font-medium text-[var(--ink-primary)]">
                           {ev.agentName}
                         </td>
-                        <td className="px-3 py-2.5">
-                          <div className="font-medium text-[#0F172A]">
-                            Rule {ev.ruleId} (Level {ev.ruleLevel})
+                        <td className="py-3 pr-3 align-top">
+                          <div className="font-medium text-[var(--ink-primary)] tabular-nums">
+                            Rule {ev.ruleId} (level {ev.ruleLevel})
                           </div>
-                          <div className="text-[#475569] max-w-md truncate">
+                          <div className="text-[var(--ink-muted)] max-w-md truncate">
                             {ev.ruleDescription}
                           </div>
                         </td>
-                        <td className="px-3 py-2.5">
+                        <td className="py-3 pr-3 align-top">
                           {Array.isArray(ev.extractedObservables) &&
                           ev.extractedObservables.length > 0 ? (
                             <div className="space-y-1">
                               {ev.extractedObservables.map((o, idx) => (
                                 <div key={idx} className="font-mono-code text-[11px]">
-                                  <span className="text-[#475569]">{o.fieldPath}:</span>{" "}
-                                  <span className="text-[#0F172A]">{o.rawValue}</span>
+                                  <span className="text-[var(--ink-muted)]">{o.fieldPath}:</span>{" "}
+                                  <span className="text-[var(--ink-primary)]">{o.rawValue}</span>
                                 </div>
                               ))}
                             </div>
                           ) : (
-                            <span className="text-[#94A3B8]">None</span>
+                            <span className="text-[var(--ink-muted)]">None</span>
                           )}
                         </td>
-                        <td className="px-3 py-2.5">
+                        <td className="py-3 align-top">
                           {ev.incidents.length > 0 ? (
                             <div className="flex flex-col gap-1">
                               {ev.incidents.map((inc) => (
                                 <Link
                                   key={inc.id}
                                   href={`/incidents/${inc.id}`}
-                                  className="inline-flex items-center gap-1.5 text-[#1E40AF] font-medium hover:underline"
+                                  className="inline-flex items-center gap-2 text-[var(--accent)] font-medium hover:underline"
                                 >
                                   <StatusBadge status={inc.status} />
-                                  <span>View Incident</span>
+                                  <span>View incident</span>
                                 </Link>
                               ))}
                             </div>
                           ) : (
-                            <span className="text-[#64748B]">No IOC match</span>
+                            <span className="text-[var(--ink-muted)]">No IOC match</span>
                           )}
                         </td>
                       </tr>
                       {isOpen && (
-                        <tr key={`${ev.id}-raw`} className="bg-[#F8FAFC]">
+                        <tr key={`${ev.id}-raw`} className="bg-[var(--bg-subtle)]">
                           <td colSpan={6} className="px-4 py-3">
-                            <div className="text-[11px] font-semibold text-[#334155] mb-1">
-                              Raw Wazuh Alert Document (Index: {ev.indexName} · _id:{" "}
-                              {ev.externalId})
+                            <div className="text-[11px] font-semibold text-[var(--ink-secondary)] mb-1.5 font-mono-code">
+                              Index: {ev.indexName} | _id: {ev.externalId}
                             </div>
-                            <pre className="p-3 rounded bg-white border border-[#E2E8F0] text-[11px] font-mono-code overflow-x-auto max-h-72">
+                            <pre className="p-3 rounded-[3px] bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[11px] font-mono-code text-[var(--ink-primary)] overflow-x-auto max-h-72">
                               {JSON.stringify(ev.rawEvent, null, 2)}
                             </pre>
                           </td>
@@ -282,7 +290,7 @@ export default function WazuhEventsPage() {
           </table>
         </div>
 
-        <div className="px-4 py-3 border-t border-[#E2E8F0] flex items-center justify-between text-xs text-[#475569]">
+        <div className="py-3 border-t border-[var(--border-hairline)] flex items-center justify-between text-[12px] text-[var(--ink-muted)]">
           <span className="tabular-nums">
             Showing {events.length} of {total} events
           </span>
@@ -291,7 +299,7 @@ export default function WazuhEventsPage() {
               type="button"
               disabled={page <= 1}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="btn-secondary px-2.5 py-1 text-xs disabled:opacity-40"
+              className="btn-secondary px-2.5 py-1 text-[12px]"
             >
               Previous
             </button>
@@ -302,13 +310,13 @@ export default function WazuhEventsPage() {
               type="button"
               disabled={page >= totalPages}
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              className="btn-secondary px-2.5 py-1 text-xs disabled:opacity-40"
+              className="btn-secondary px-2.5 py-1 text-[12px]"
             >
               Next
             </button>
           </div>
         </div>
-      </div>
+      </section>
     </div>
   );
 }

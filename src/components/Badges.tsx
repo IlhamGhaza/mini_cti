@@ -2,19 +2,25 @@
 
 export function SeverityBadge({ severity }: { severity: string }) {
   const s = severity.toLowerCase();
-  const styles: Record<string, string> = {
-    critical: "bg-red-50 text-red-700 border-red-200",
-    high: "bg-orange-50 text-orange-700 border-orange-200",
-    medium: "bg-amber-50 text-amber-800 border-amber-200",
-    low: "bg-sky-50 text-sky-700 border-sky-200",
-    informational: "bg-slate-100 text-slate-700 border-slate-200",
+  const colors: Record<string, string> = {
+    critical: "var(--sev-critical)",
+    high: "var(--sev-high)",
+    medium: "var(--sev-medium)",
+    low: "var(--sev-low)",
+    informational: "var(--ink-muted)",
   };
+  const color = colors[s] ?? "var(--ink-muted)";
+
   return (
     <span
-      className={`inline-flex items-center px-2 py-0.5 text-xs font-medium rounded border capitalize whitespace-nowrap ${
-        styles[s] ?? "bg-slate-100 text-slate-700 border-slate-200"
-      }`}
+      className="inline-flex items-center gap-2 text-[12px] font-semibold capitalize whitespace-nowrap"
+      style={{ color }}
     >
+      <span
+        className="w-[3px] h-3 rounded-[1px] shrink-0"
+        style={{ backgroundColor: color }}
+        aria-hidden="true"
+      />
       {s}
     </span>
   );
@@ -26,49 +32,50 @@ export function StatusBadge({ status }: { status: string }) {
     active: "Active",
     inactive: "Inactive",
     expired: "Expired",
-    under_review: "Under Review",
+    under_review: "Under review",
     new: "New",
     escalated: "Escalated",
     closed: "Closed",
-    false_positive: "False Positive",
+    false_positive: "False positive",
     completed: "Completed",
     partial: "Partial",
     failed: "Failed",
     success: "Success",
     unavailable: "Unavailable",
-    not_queried: "Not Queried",
-    rate_limited: "Rate Limited",
+    not_queried: "Not queried",
+    rate_limited: "Rate limited",
     error: "Error",
     accepted: "Accepted",
     duplicate: "Duplicate",
     rejected: "Rejected",
   };
-  const styles: Record<string, string> = {
-    active: "bg-emerald-50 text-emerald-800 border-emerald-200",
-    completed: "bg-emerald-50 text-emerald-800 border-emerald-200",
-    success: "bg-emerald-50 text-emerald-800 border-emerald-200",
-    accepted: "bg-emerald-50 text-emerald-800 border-emerald-200",
-    new: "bg-blue-50 text-blue-800 border-blue-200",
-    under_review: "bg-amber-50 text-amber-800 border-amber-200",
-    partial: "bg-amber-50 text-amber-800 border-amber-200",
-    duplicate: "bg-amber-50 text-amber-800 border-amber-200",
-    rate_limited: "bg-amber-50 text-amber-800 border-amber-200",
-    escalated: "bg-red-50 text-red-700 border-red-200",
-    failed: "bg-red-50 text-red-700 border-red-200",
-    rejected: "bg-red-50 text-red-700 border-red-200",
-    error: "bg-red-50 text-red-700 border-red-200",
-    inactive: "bg-slate-100 text-slate-600 border-slate-200",
-    expired: "bg-slate-100 text-slate-600 border-slate-200",
-    closed: "bg-slate-100 text-slate-700 border-slate-200",
-    false_positive: "bg-slate-100 text-slate-700 border-slate-300",
-    unavailable: "bg-slate-100 text-slate-700 border-slate-300",
-    not_queried: "bg-slate-50 text-slate-600 border-slate-200",
+  const colorMap: Record<string, string> = {
+    active: "var(--ok)",
+    completed: "var(--ok)",
+    success: "var(--ok)",
+    accepted: "var(--ok)",
+    new: "var(--accent)",
+    under_review: "var(--sev-high)",
+    partial: "var(--sev-high)",
+    duplicate: "var(--sev-high)",
+    rate_limited: "var(--sev-high)",
+    escalated: "var(--sev-critical)",
+    failed: "var(--sev-critical)",
+    rejected: "var(--sev-critical)",
+    error: "var(--sev-critical)",
+    inactive: "var(--ink-muted)",
+    expired: "var(--ink-muted)",
+    closed: "var(--ink-muted)",
+    false_positive: "var(--ink-muted)",
+    unavailable: "var(--ink-muted)",
+    not_queried: "var(--ink-muted)",
   };
+  const color = colorMap[s] ?? "var(--ink-secondary)";
+
   return (
     <span
-      className={`inline-flex items-center px-2 py-0.5 text-xs font-medium rounded border whitespace-nowrap ${
-        styles[s] ?? "bg-slate-100 text-slate-700 border-slate-200"
-      }`}
+      className="inline-flex items-center text-[12px] font-semibold whitespace-nowrap"
+      style={{ color }}
     >
       {labels[s] ?? status}
     </span>
@@ -77,7 +84,7 @@ export function StatusBadge({ status }: { status: string }) {
 
 export function IocTypeBadge({ type }: { type: string }) {
   return (
-    <span className="inline-flex items-center px-1.5 py-0.5 text-[11px] font-medium font-mono-code rounded bg-slate-100 text-slate-700 border border-slate-200 uppercase whitespace-nowrap">
+    <span className="inline-flex items-center px-1.5 py-[1px] text-[11px] font-medium font-mono-code rounded-[2px] border border-[var(--border-strong)] text-[var(--ink-secondary)] uppercase whitespace-nowrap">
       {type}
     </span>
   );
