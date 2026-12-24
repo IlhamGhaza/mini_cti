@@ -304,13 +304,13 @@ export default function IngestionsPage() {
                 <StatusBadge status={selectedRun.status} />
               </div>
               <div className="overflow-x-auto">
-                <table className="w-full border-collapse text-left text-[12px]">
+                <table className="w-full min-w-[560px] border-collapse text-left text-[12px]">
                   <thead>
                     <tr className="border-b border-[var(--border-hairline)] text-[var(--ink-muted)]">
-                      <th className="py-2 pr-3 font-medium">Row</th>
-                      <th className="py-2 pr-3 font-medium">Raw value</th>
-                      <th className="py-2 pr-3 font-medium">Outcome</th>
-                      <th className="py-2 font-medium">Details</th>
+                      <th className="py-2 pr-3 font-medium whitespace-nowrap">Row</th>
+                      <th className="py-2 pr-3 font-medium whitespace-nowrap">Raw value</th>
+                      <th className="py-2 pr-3 font-medium whitespace-nowrap">Outcome</th>
+                      <th className="py-2 font-medium whitespace-nowrap">Details</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[var(--border-hairline)]">
@@ -362,15 +362,15 @@ export default function IngestionsPage() {
               </div>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full border-collapse text-left text-[12px]">
+                <table className="w-full min-w-[640px] border-collapse text-left text-[12px]">
                   <thead>
                     <tr className="border-b border-[var(--border-hairline)] text-[var(--ink-muted)]">
-                      <th className="py-2.5 pr-3 font-medium">File</th>
-                      <th className="py-2.5 pr-3 font-medium">Format</th>
-                      <th className="py-2.5 pr-3 font-medium">Status</th>
-                      <th className="py-2.5 pr-3 font-medium">Acc / Dup / Rej</th>
-                      <th className="py-2.5 pr-3 font-medium">Started</th>
-                      <th className="py-2.5 text-right font-medium">Audit</th>
+                      <th className="py-2.5 pr-3 font-medium whitespace-nowrap">File</th>
+                      <th className="py-2.5 pr-3 font-medium whitespace-nowrap">Format</th>
+                      <th className="py-2.5 pr-3 font-medium whitespace-nowrap">Status</th>
+                      <th className="py-2.5 pr-3 font-medium whitespace-nowrap">Acc / Dup / Rej</th>
+                      <th className="py-2.5 pr-3 font-medium whitespace-nowrap">Started</th>
+                      <th className="py-2.5 text-right font-medium whitespace-nowrap">Audit</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[var(--border-hairline)]">

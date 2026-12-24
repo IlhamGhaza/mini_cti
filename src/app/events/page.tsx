@@ -181,15 +181,15 @@ export default function WazuhEventsPage() {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left text-[12px]">
+          <table className="w-full min-w-[780px] border-collapse text-left text-[12px]">
             <thead>
               <tr className="border-b border-[var(--border-hairline)] text-[var(--ink-muted)]">
-                <th className="py-2.5 pr-2 w-7"></th>
-                <th className="py-2.5 pr-3 font-medium">Timestamp</th>
-                <th className="py-2.5 pr-3 font-medium">Agent</th>
-                <th className="py-2.5 pr-3 font-medium">Wazuh rule</th>
-                <th className="py-2.5 pr-3 font-medium">Extracted observables</th>
-                <th className="py-2.5 font-medium">Correlation</th>
+                <th className="py-2.5 pr-2 w-7 whitespace-nowrap"></th>
+                <th className="py-2.5 pr-3 font-medium whitespace-nowrap">Timestamp</th>
+                <th className="py-2.5 pr-3 font-medium whitespace-nowrap">Agent</th>
+                <th className="py-2.5 pr-3 font-medium whitespace-nowrap">Wazuh rule</th>
+                <th className="py-2.5 pr-3 font-medium whitespace-nowrap">Extracted observables</th>
+                <th className="py-2.5 font-medium whitespace-nowrap">Correlation</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border-hairline)]">
@@ -228,7 +228,7 @@ export default function WazuhEventsPage() {
                         <td className="py-3 pr-3 align-top font-medium text-[var(--ink-primary)]">
                           {ev.agentName}
                         </td>
-                        <td className="py-3 pr-3 align-top">
+                        <td className="py-3 pr-3 align-top min-w-[180px]">
                           <div className="font-medium text-[var(--ink-primary)] tabular-nums">
                             Rule {ev.ruleId} (level {ev.ruleLevel})
                           </div>
@@ -236,7 +236,7 @@ export default function WazuhEventsPage() {
                             {ev.ruleDescription}
                           </div>
                         </td>
-                        <td className="py-3 pr-3 align-top">
+                        <td className="py-3 pr-3 align-top min-w-[180px]">
                           {Array.isArray(ev.extractedObservables) &&
                           ev.extractedObservables.length > 0 ? (
                             <div className="space-y-1">

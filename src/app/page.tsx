@@ -315,15 +315,15 @@ export default function DashboardPage() {
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-left text-[13px]">
+              <table className="w-full min-w-[680px] border-collapse text-left text-[13px]">
                 <thead>
                   <tr className="border-b border-[var(--border-hairline)] text-[12px] font-medium text-[var(--ink-muted)]">
-                    <th className="py-2.5 pr-3 font-medium">Severity</th>
-                    <th className="py-2.5 pr-3 font-medium">Observable</th>
-                    <th className="py-2.5 pr-3 font-medium">Host and rule</th>
-                    <th className="py-2.5 pr-3 font-medium">Confidence</th>
-                    <th className="py-2.5 pr-3 font-medium">Status</th>
-                    <th className="py-2.5 text-right font-medium">Action</th>
+                    <th className="py-2.5 pr-3 font-medium whitespace-nowrap">Severity</th>
+                    <th className="py-2.5 pr-3 font-medium whitespace-nowrap">Observable</th>
+                    <th className="py-2.5 pr-3 font-medium whitespace-nowrap">Host and rule</th>
+                    <th className="py-2.5 pr-3 font-medium whitespace-nowrap">Confidence</th>
+                    <th className="py-2.5 pr-3 font-medium whitespace-nowrap">Status</th>
+                    <th className="py-2.5 text-right font-medium whitespace-nowrap">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--border-hairline)]">
@@ -332,7 +332,7 @@ export default function DashboardPage() {
                       <td className="py-3 pr-3 align-top">
                         <SeverityBadge severity={inc.severity} />
                       </td>
-                      <td className="py-3 pr-3 align-top">
+                      <td className="py-3 pr-3 align-top min-w-[220px]">
                         <div className="flex items-center gap-1.5 flex-wrap">
                           <IocTypeBadge type={inc.indicator.type} />
                           <span className="font-mono-code text-[12px] font-medium text-[var(--ink-primary)] break-all">
@@ -343,7 +343,7 @@ export default function DashboardPage() {
                           {inc.matchedField}
                         </div>
                       </td>
-                      <td className="py-3 pr-3 align-top">
+                      <td className="py-3 pr-3 align-top whitespace-nowrap">
                         <div className="text-[13px] text-[var(--ink-primary)]">
                           {inc.event.agentName}
                         </div>
@@ -351,7 +351,7 @@ export default function DashboardPage() {
                           Rule {inc.event.ruleId} (level {inc.wazuhRuleLevel})
                         </div>
                       </td>
-                      <td className="py-3 pr-3 align-top tabular-nums text-[var(--ink-secondary)]">
+                      <td className="py-3 pr-3 align-top tabular-nums whitespace-nowrap text-[var(--ink-secondary)]">
                         {inc.confidence}%
                       </td>
                       <td className="py-3 pr-3 align-top">

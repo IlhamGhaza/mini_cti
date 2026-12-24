@@ -240,16 +240,16 @@ export default function IndicatorsPage() {
           </span>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left text-[13px]">
+          <table className="w-full min-w-[760px] border-collapse text-left text-[13px]">
             <thead>
               <tr className="border-b border-[var(--border-hairline)] text-[12px] font-medium text-[var(--ink-muted)]">
-                <th className="py-2.5 pr-3 font-medium">Type and value</th>
-                <th className="py-2.5 pr-3 font-medium">Source</th>
-                <th className="py-2.5 pr-3 font-medium">Severity</th>
-                <th className="py-2.5 pr-3 font-medium">Confidence</th>
-                <th className="py-2.5 pr-3 font-medium">Status</th>
-                <th className="py-2.5 pr-3 font-medium">Last seen</th>
-                <th className="py-2.5 text-right font-medium">Links</th>
+                <th className="py-2.5 pr-3 font-medium whitespace-nowrap">Type and value</th>
+                <th className="py-2.5 pr-3 font-medium whitespace-nowrap">Source</th>
+                <th className="py-2.5 pr-3 font-medium whitespace-nowrap">Severity</th>
+                <th className="py-2.5 pr-3 font-medium whitespace-nowrap">Confidence</th>
+                <th className="py-2.5 pr-3 font-medium whitespace-nowrap">Status</th>
+                <th className="py-2.5 pr-3 font-medium whitespace-nowrap">Last seen</th>
+                <th className="py-2.5 text-right font-medium whitespace-nowrap">Links</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border-hairline)]">
@@ -268,7 +268,7 @@ export default function IndicatorsPage() {
               ) : (
                 items.map((ioc) => (
                   <tr key={ioc.id} className="interactive-row">
-                    <td className="py-3 pr-3">
+                    <td className="py-3 pr-3 min-w-[220px] max-w-[300px]">
                       <div className="flex items-center gap-2">
                         <IocTypeBadge type={ioc.type} />
                         <Link
@@ -279,13 +279,13 @@ export default function IndicatorsPage() {
                         </Link>
                       </div>
                     </td>
-                    <td className="py-3 pr-3 text-[12px] text-[var(--ink-secondary)]">
+                    <td className="py-3 pr-3 text-[12px] text-[var(--ink-secondary)] min-w-[140px]">
                       {ioc.source.name}
                     </td>
-                    <td className="py-3 pr-3">
+                    <td className="py-3 pr-3 whitespace-nowrap">
                       <SeverityBadge severity={ioc.severity} />
                     </td>
-                    <td className="py-3 pr-3 text-[12px] tabular-nums text-[var(--ink-primary)]">
+                    <td className="py-3 pr-3 text-[12px] tabular-nums text-[var(--ink-primary)] whitespace-nowrap">
                       {ioc.confidence} / 100
                     </td>
                     <td className="py-3 pr-3">
