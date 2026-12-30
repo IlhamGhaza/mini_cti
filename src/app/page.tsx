@@ -74,6 +74,7 @@ interface DashboardData {
 export default function DashboardPage() {
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [syncing, setSyncing] = useState(false);
   const [syncBanner, setSyncBanner] = useState<{
     kind: "ok" | "err";
@@ -81,11 +82,16 @@ export default function DashboardPage() {
   } | null>(null);
 
   const load = useCallback(async () => {
+    setLoadError(null);
     try {
       const res = await fetch("/api/dashboard", { cache: "no-store" });
-      if (res.ok) {
-        setData(await res.json());
+      if (!res.ok) {
+        setLoadError("Failed to load dashboard summary.");
+        return;
       }
+      setData(await res.json());
+    } catch {
+      setLoadError("Network error while loading dashboard summary.");
     } finally {
       setLoading(false);
     }
@@ -140,7 +146,7 @@ export default function DashboardPage() {
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           <Link
             href="/indicators"
-            className="btn-secondary h-8 px-3 text-[13px] inline-flex items-center"
+            className="btn-secondary h-11 sm:h-8 px-3 text-[13px] inline-flex items-center"
           >
             Manage IOCs
           </Link>
@@ -148,7 +154,7 @@ export default function DashboardPage() {
             type="button"
             onClick={handleQuickSync}
             disabled={syncing}
-            className="btn-primary h-8 px-3.5 text-[13px] inline-flex items-center gap-2"
+            className="btn-primary h-11 sm:h-8 px-3.5 text-[13px] inline-flex items-center gap-2"
           >
             <RefreshCw
               className={`w-3.5 h-3.5 ${syncing ? "animate-spin" : ""}`}
@@ -200,6 +206,16 @@ export default function DashboardPage() {
         </div>
       </div>
 
+      {/* Load Error Banner */}
+      {loadError && (
+        <div role="alert" className="banner-err px-4 py-2.5 text-[13px] flex items-center justify-between gap-3">
+          <span>{loadError}</span>
+          <button type="button" onClick={load} className="btn-secondary h-11 sm:h-8 px-3 text-[12px] shrink-0">
+            Retry
+          </button>
+        </div>
+      )}
+
       {/* Sync Banner */}
       {syncBanner && (
         <div
@@ -231,7 +247,11 @@ export default function DashboardPage() {
             Active indicators
           </span>
           <span className="text-[28px] font-semibold tracking-[-0.03em] leading-[1.1] tabular-nums text-[var(--ink-primary)]">
-            {data?.counts.activeIndicators ?? "—"}
+            {loading && !data ? (
+              <span className="inline-block h-7 w-12 rounded-[2px] bg-[var(--bg-subtle)] animate-pulse align-middle" />
+            ) : (
+              data?.counts.activeIndicators ?? "-"
+            )}
           </span>
           <span className="text-[12px] text-[var(--ink-muted)] tabular-nums">
             {data?.counts.totalIndicators ?? 0} total cataloged
@@ -246,7 +266,11 @@ export default function DashboardPage() {
             Open incidents
           </span>
           <span className="text-[28px] font-semibold tracking-[-0.03em] leading-[1.1] tabular-nums text-[var(--ink-primary)]">
-            {data?.counts.openIncidents ?? "—"}
+            {loading && !data ? (
+              <span className="inline-block h-7 w-12 rounded-[2px] bg-[var(--bg-subtle)] animate-pulse align-middle" />
+            ) : (
+              data?.counts.openIncidents ?? "-"
+            )}
           </span>
           <span className="text-[12px] text-[var(--ink-muted)] tabular-nums">
             {data?.counts.totalIncidents ?? 0} total correlated
@@ -261,7 +285,11 @@ export default function DashboardPage() {
             Wazuh events stored
           </span>
           <span className="text-[28px] font-semibold tracking-[-0.03em] leading-[1.1] tabular-nums text-[var(--ink-primary)]">
-            {data?.counts.wazuhEventsCount ?? "—"}
+            {loading && !data ? (
+              <span className="inline-block h-7 w-16 rounded-[2px] bg-[var(--bg-subtle)] animate-pulse align-middle" />
+            ) : (
+              data?.counts.wazuhEventsCount ?? "-"
+            )}
           </span>
           <span className="text-[12px] text-[var(--ink-muted)]">
             normalized alerts
@@ -276,7 +304,11 @@ export default function DashboardPage() {
             Evidenced links
           </span>
           <span className="text-[28px] font-semibold tracking-[-0.03em] leading-[1.1] tabular-nums text-[var(--ink-primary)]">
-            {data?.counts.relationshipsCount ?? "—"}
+            {loading && !data ? (
+              <span className="inline-block h-7 w-12 rounded-[2px] bg-[var(--bg-subtle)] animate-pulse align-middle" />
+            ) : (
+              data?.counts.relationshipsCount ?? "-"
+            )}
           </span>
           <span className="text-[12px] text-[var(--ink-muted)] tabular-nums">
             {data?.counts.ingestionRunsCount ?? 0} ingestion runs
@@ -294,23 +326,39 @@ export default function DashboardPage() {
             </h2>
             <Link
               href="/incidents"
-              className="text-[12px] font-medium text-[var(--accent)] hover:underline"
+              className="text-[12px] font-medium text-[var(--accent)] hover:underline inline-flex items-center min-h-[44px] sm:min-h-0"
             >
               Open triage queue
             </Link>
           </div>
 
-          {!data || data.recentIncidents.length === 0 ? (
+          {loading && !data ? (
+            <div className="divide-y divide-[var(--border-hairline)] border-b border-[var(--border-hairline)]" aria-busy="true" aria-label="Loading recent incidents">
+              {[0, 1, 2].map((idx) => (
+                <div key={idx} className="py-3.5 flex items-center gap-4">
+                  <div className="h-4 w-16 rounded-[2px] bg-[var(--bg-subtle)] animate-pulse" />
+                  <div className="h-4 flex-1 rounded-[2px] bg-[var(--bg-subtle)] animate-pulse" />
+                  <div className="h-4 w-14 rounded-[2px] bg-[var(--bg-subtle)] animate-pulse" />
+                </div>
+              ))}
+            </div>
+          ) : !data || data.recentIncidents.length === 0 ? (
             <div className="py-10 text-center border-b border-[var(--border-hairline)]">
               <p className="text-[13px] font-medium text-[var(--ink-primary)]">
-                No correlated incidents yet
+                {loadError ? "Unable to load correlated incidents" : "No correlated incidents yet"}
               </p>
               <p className="text-[12px] text-[var(--ink-muted)] mt-1 max-w-md mx-auto">
-                Emit a synthetic event containing an active IOC (e.g.{" "}
-                <code className="font-mono-code bg-[var(--bg-subtle)] px-1 py-0.5 rounded-[2px] text-[var(--ink-primary)]">
-                  198.51.100.25
-                </code>
-                ) via Wazuh agent, then click <strong>Sync Wazuh Alerts</strong>.
+                {loadError ? (
+                  "Use the Retry button above after checking API connectivity."
+                ) : (
+                  <>
+                    Emit a synthetic event containing an active IOC (e.g.{" "}
+                    <code className="font-mono-code bg-[var(--bg-subtle)] px-1 py-0.5 rounded-[2px] text-[var(--ink-primary)]">
+                      198.51.100.25
+                    </code>
+                    ) via Wazuh agent, then click <strong>Sync Wazuh Alerts</strong>.
+                  </>
+                )}
               </p>
             </div>
           ) : (
@@ -323,7 +371,7 @@ export default function DashboardPage() {
                     <th className="py-2.5 pr-3 font-medium whitespace-nowrap">Host and rule</th>
                     <th className="py-2.5 pr-3 font-medium whitespace-nowrap">Confidence</th>
                     <th className="py-2.5 pr-3 font-medium whitespace-nowrap">Status</th>
-                    <th className="py-2.5 text-right font-medium whitespace-nowrap">Action</th>
+                    <th className="py-2.5 pl-3 text-right font-medium whitespace-nowrap sticky right-0 bg-[var(--bg-ground)] border-l border-[var(--border-hairline)] sm:border-l-0">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--border-hairline)]">
@@ -335,7 +383,7 @@ export default function DashboardPage() {
                       <td className="py-3 pr-3 align-top min-w-[220px]">
                         <div className="flex items-center gap-1.5 flex-wrap">
                           <IocTypeBadge type={inc.indicator.type} />
-                          <span className="font-mono-code text-[12px] font-medium text-[var(--ink-primary)] break-all">
+                          <span className="font-mono-code text-[12px] font-medium text-[var(--ink-primary)] break-words [overflow-wrap:anywhere]">
                             {inc.matchedValue}
                           </span>
                         </div>
@@ -357,10 +405,10 @@ export default function DashboardPage() {
                       <td className="py-3 pr-3 align-top">
                         <StatusBadge status={inc.status} />
                       </td>
-                      <td className="py-3 align-top text-right whitespace-nowrap">
+                      <td className="py-3 pl-3 align-top text-right whitespace-nowrap sticky right-0 bg-[var(--bg-ground)] border-l border-[var(--border-hairline)] sm:border-l-0">
                         <Link
                           href={`/incidents/${inc.id}`}
-                          className="text-[12px] font-medium text-[var(--accent)] hover:underline"
+                          className="text-[12px] font-medium text-[var(--accent)] hover:underline inline-flex items-center min-h-[44px] sm:min-h-0"
                         >
                           Triage
                         </Link>
@@ -381,13 +429,22 @@ export default function DashboardPage() {
             </h2>
             <Link
               href="/ingestions"
-              className="text-[12px] font-medium text-[var(--accent)] hover:underline"
+              className="text-[12px] font-medium text-[var(--accent)] hover:underline inline-flex items-center min-h-[44px] sm:min-h-0"
             >
               Import
             </Link>
           </div>
 
-          {!data || data.recentIngestions.length === 0 ? (
+          {loading && !data ? (
+            <div className="divide-y divide-[var(--border-hairline)] border-b border-[var(--border-hairline)]" aria-busy="true">
+              {[0, 1].map((idx) => (
+                <div key={idx} className="py-3 space-y-2">
+                  <div className="h-3.5 w-3/4 rounded-[2px] bg-[var(--bg-subtle)] animate-pulse" />
+                  <div className="h-3 w-1/2 rounded-[2px] bg-[var(--bg-subtle)] animate-pulse" />
+                </div>
+              ))}
+            </div>
+          ) : !data || data.recentIngestions.length === 0 ? (
             <div className="py-8 text-[12px] text-[var(--ink-muted)] border-b border-[var(--border-hairline)]">
               No file ingestion runs recorded yet. Go to{" "}
               <Link href="/ingestions" className="text-[var(--accent)] underline">

@@ -14,7 +14,7 @@ html[data-theme="light"] {
   --ink-muted: #52525B;
   --accent: #115E59;
   --accent-hover: #0D4B47;
-  --accent-ink: #FFFFFF;
+  --accent-ink: #FCFBF9;
   --accent-soft: #E6F2F0;
   --ok: #0F6E4A;
   --ok-dot: #0F766E;
@@ -207,6 +207,14 @@ body {
   color: var(--ink-primary) !important;
   border-bottom: 1px solid var(--border-hairline) !important;
   fill: var(--ink-primary) !important;
+  min-width: 34px;
+  min-height: 34px;
+}
+@media (max-width: 767px) {
+  .react-flow__controls button {
+    min-width: 44px;
+    min-height: 44px;
+  }
 }
 .react-flow__controls button:hover {
   background-color: var(--bg-subtle) !important;

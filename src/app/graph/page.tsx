@@ -6,6 +6,7 @@ import {
   Background,
   Controls,
   MarkerType,
+  Position,
   ReactFlow,
   useEdgesState,
   useNodesState,
@@ -52,6 +53,7 @@ export default function RelationshipGraphPage() {
   const [selectedNode, setSelectedNode] = useState<GraphNodeData | null>(null);
   const [selectedEdge, setSelectedEdge] = useState<GraphEdgeData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [isDark, setIsDark] = useState(false);
 
   useEffect(() => {
@@ -69,13 +71,17 @@ export default function RelationshipGraphPage() {
 
   const loadGraph = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       const params = new URLSearchParams();
       if (entityFilter !== "all") params.set("entityType", entityFilter);
       const res = await fetch(`/api/graph?${params.toString()}`, {
         cache: "no-store",
       });
-      if (!res.ok) return;
+      if (!res.ok) {
+        setLoadError("Failed to load relationship graph.");
+        return;
+      }
       const data = (await res.json()) as {
         nodes: GraphNodeData[];
         edges: GraphEdgeData[];
@@ -87,10 +93,31 @@ export default function RelationshipGraphPage() {
       const iocNodes = data.nodes.filter((n) => n.kind === "indicator");
       const entNodes = data.nodes.filter((n) => n.kind === "entity");
 
+      // Order nodes by connected-partner index (1-pass barycenter) to avoid edge crossings & label overlap
+      const entOrder = new Map(entNodes.map((n, i) => [n.id, i]));
+      const avgEntIdx = (iocId: string) => {
+        const targets = data.edges
+          .filter((e) => e.source === iocId)
+          .map((e) => entOrder.get(e.target) ?? 0);
+        return targets.length ? targets.reduce((a, b) => a + b, 0) / targets.length : 0;
+      };
+      iocNodes.sort((a, b) => avgEntIdx(a.id) - avgEntIdx(b.id));
+
+      const iocOrder = new Map(iocNodes.map((n, i) => [n.id, i]));
+      const avgIocIdx = (entId: string) => {
+        const sources = data.edges
+          .filter((e) => e.target === entId)
+          .map((e) => iocOrder.get(e.source) ?? 0);
+        return sources.length ? sources.reduce((a, b) => a + b, 0) / sources.length : 0;
+      };
+      entNodes.sort((a, b) => avgIocIdx(a.id) - avgIocIdx(b.id));
+
       const rfNodes: Node[] = [
         ...iocNodes.map((n, idx) => ({
           id: n.id,
-          position: { x: 40, y: 40 + idx * 125 },
+          sourcePosition: Position.Right,
+          targetPosition: Position.Left,
+          position: { x: 40, y: 20 + idx * 145 },
           data: {
             label: (
               <div className="text-left">
@@ -101,7 +128,7 @@ export default function RelationshipGraphPage() {
                   IOC ({n.sublabel})
                 </div>
                 <div
-                  className="text-[12px] font-mono-code font-medium break-all mt-0.5"
+                  className="text-[11px] font-mono-code font-medium break-words [overflow-wrap:anywhere] mt-0.5 leading-snug"
                   style={{ color: "var(--ink-primary)" }}
                 >
                   {n.label}
@@ -110,17 +137,18 @@ export default function RelationshipGraphPage() {
             ),
           },
           style: {
-            width: 240,
+            width: 270,
             background: "var(--bg-surface)",
             border: "1px solid var(--border-strong)",
-            borderLeft: "3px solid var(--accent)",
             borderRadius: "3px",
             padding: "8px 10px",
           },
         })),
         ...entNodes.map((n, idx) => ({
           id: n.id,
-          position: { x: 470, y: 60 + idx * 145 },
+          sourcePosition: Position.Right,
+          targetPosition: Position.Left,
+          position: { x: 560, y: 20 + idx * 145 },
           data: {
             label: (
               <div className="text-left">
@@ -131,7 +159,7 @@ export default function RelationshipGraphPage() {
                   {n.sublabel} {n.isDemo ? "(Demo)" : ""}
                 </div>
                 <div
-                  className="text-[12px] font-semibold mt-0.5"
+                  className="text-[12px] font-semibold mt-0.5 leading-snug"
                   style={{ color: "var(--ink-primary)" }}
                 >
                   {n.label}
@@ -140,29 +168,31 @@ export default function RelationshipGraphPage() {
             ),
           },
           style: {
-            width: 240,
+            width: 250,
             background: "var(--entity-tint)",
             border: "1px solid var(--entity-border)",
-            borderLeft: "3px solid var(--entity-accent)",
             borderRadius: "3px",
             padding: "8px 10px",
           },
         })),
       ];
 
-      const strokeColor = isDark ? "#989FA9" : "#52525B";
-      const labelFill = isDark ? "#F2F3F5" : "#18181B";
-      const labelBg = isDark ? "#1A1C1F" : "#FCFBF9";
+      const cssVars = getComputedStyle(document.documentElement);
+      const strokeColor = cssVars.getPropertyValue("--ink-muted").trim() || "currentColor";
+      const labelFill = cssVars.getPropertyValue("--ink-primary").trim() || "currentColor";
+      const labelBg = cssVars.getPropertyValue("--bg-surface").trim() || "transparent";
 
       const rfEdges: Edge[] = data.edges.map((e) => ({
         id: e.id,
         source: e.source,
         target: e.target,
+        type: "default",
         label: e.label,
         markerEnd: { type: MarkerType.ArrowClosed, color: strokeColor },
         style: { stroke: strokeColor, strokeWidth: 1.5 },
         labelStyle: { fontSize: 11, fill: labelFill, fontWeight: 500 },
-        labelBgStyle: { fill: labelBg, fillOpacity: 0.95 },
+        labelBgStyle: { fill: labelBg, fillOpacity: 0.96 },
+        labelBgPadding: [4, 2] as [number, number],
       }));
 
       setNodes(rfNodes);
@@ -170,6 +200,8 @@ export default function RelationshipGraphPage() {
       if (data.edges.length > 0 && !selectedEdge && !selectedNode) {
         setSelectedEdge(data.edges[0]);
       }
+    } catch {
+      setLoadError("Network error while loading relationship graph.");
     } finally {
       setLoading(false);
     }
@@ -195,7 +227,7 @@ export default function RelationshipGraphPage() {
           aria-label="Filter by entity type"
           value={entityFilter}
           onChange={(e) => setEntityFilter(e.target.value)}
-          className="field-input h-9 px-3 text-[13px] self-start sm:self-auto"
+          className="field-input h-11 sm:h-9 px-3 text-[13px] self-start sm:self-auto"
         >
           <option value="all">All entity types</option>
           <option value="campaign">Campaign</option>
@@ -206,20 +238,42 @@ export default function RelationshipGraphPage() {
         </select>
       </div>
 
+      {loadError && (
+        <div role="alert" className="banner-err px-4 py-2.5 text-[13px] flex items-center justify-between gap-3">
+          <span>{loadError}</span>
+          <button type="button" onClick={loadGraph} className="btn-secondary h-11 sm:h-8 px-3 text-[12px] shrink-0">
+            Retry
+          </button>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 items-start">
         {/* Graph Canvas */}
         <div className="xl:col-span-2 surface-card h-[540px] relative overflow-hidden">
           {loading ? (
-            <div className="h-full flex items-center justify-center text-[13px] text-[var(--ink-muted)]">
-              Loading relationship graph...
+            <div className="h-full p-8 flex flex-col justify-between gap-6" aria-busy="true" aria-label="Loading relationship graph">
+              <div className="flex justify-between gap-8">
+                <div className="h-16 w-48 rounded-[3px] bg-[var(--bg-subtle)] animate-pulse" />
+                <div className="h-16 w-48 rounded-[3px] bg-[var(--bg-subtle)] animate-pulse" />
+              </div>
+              <div className="flex justify-between gap-8">
+                <div className="h-16 w-48 rounded-[3px] bg-[var(--bg-subtle)] animate-pulse" />
+                <div className="h-16 w-48 rounded-[3px] bg-[var(--bg-subtle)] animate-pulse" />
+              </div>
+              <div className="flex justify-between gap-8">
+                <div className="h-16 w-48 rounded-[3px] bg-[var(--bg-subtle)] animate-pulse" />
+                <div className="h-16 w-48 rounded-[3px] bg-[var(--bg-subtle)] animate-pulse" />
+              </div>
             </div>
           ) : nodes.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center text-center p-6">
               <p className="text-[13px] font-medium text-[var(--ink-primary)]">
-                No evidenced relationships found
+                {loadError ? "Unable to load graph" : "No evidenced relationships found"}
               </p>
               <p className="text-[12px] text-[var(--ink-muted)] mt-1">
-                Open any IOC detail page to link a threat entity with source and evidence.
+                {loadError
+                  ? "Check the API connection and click Retry."
+                  : "Open any IOC detail page to link a threat entity with source and evidence."}
               </p>
             </div>
           ) : (
@@ -230,7 +284,9 @@ export default function RelationshipGraphPage() {
               onEdgesChange={onEdgesChange}
               nodesDraggable={true}
               panOnDrag={true}
+              minZoom={0.25}
               fitView
+              fitViewOptions={{ padding: 0.18, minZoom: 0.25 }}
               onNodeClick={(_evt, node) => {
                 setSelectedEdge(null);
                 setSelectedNode(
@@ -244,7 +300,7 @@ export default function RelationshipGraphPage() {
                 );
               }}
             >
-              <Background color={isDark ? "#2D3035" : "#CFCBC2"} gap={20} />
+              <Background color="var(--rf-dot)" gap={20} />
               <Controls />
             </ReactFlow>
           )}
@@ -311,7 +367,7 @@ export default function RelationshipGraphPage() {
                   </span>
                 )}
               </div>
-              <div className="font-mono-code text-[14px] font-semibold text-[var(--ink-primary)] break-all">
+              <div className="font-mono-code text-[14px] font-semibold text-[var(--ink-primary)] break-words [overflow-wrap:anywhere]">
                 {selectedNode.label}
               </div>
 
@@ -341,7 +397,7 @@ export default function RelationshipGraphPage() {
                   </dl>
                   <Link
                     href={`/indicators/${selectedNode.recordId}`}
-                    className="btn-primary inline-flex items-center h-8 px-3 text-[12px]"
+                    className="btn-primary inline-flex items-center h-11 sm:h-8 px-3 text-[12px]"
                   >
                     Open IOC detail
                   </Link>

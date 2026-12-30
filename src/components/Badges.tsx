@@ -91,9 +91,9 @@ export function IocTypeBadge({ type }: { type: string }) {
 }
 
 export function formatLocalTime(iso: string | Date | null | undefined): string {
-  if (!iso) return "—";
+  if (!iso) return "-";
   const d = typeof iso === "string" ? new Date(iso) : iso;
-  if (Number.isNaN(d.getTime())) return "—";
+  if (Number.isNaN(d.getTime())) return "-";
   return d.toLocaleString("en-GB", {
     year: "numeric",
     month: "short",

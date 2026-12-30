@@ -18,7 +18,7 @@ const ibmPlexMono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Mini CTI Platform — Threat Intelligence & Wazuh Correlation",
+  title: "Mini CTI Platform | Threat Intelligence & Wazuh Correlation",
   description:
     "SOC L1 Threat Intelligence workbench for IOC lifecycle, enrichment provenance, relationship graphs, and Wazuh alert correlation.",
 };

@@ -67,6 +67,10 @@ md5,zzzz_invalid_md5,Challenge Simulation Feed,40,low,active,Malformed MD5 for r
 
 export default function IngestionsPage() {
   const [runs, setRuns] = useState<IngestionRunSummary[]>([]);
+  const [runsLoading, setRunsLoading] = useState(true);
+  const [runsError, setRunsError] = useState<string | null>(null);
+  const [inspectingId, setInspectingId] = useState<string | null>(null);
+  const [inspectError, setInspectError] = useState<string | null>(null);
   const [selectedRun, setSelectedRun] = useState<IngestionRunDetail | null>(null);
   const [format, setFormat] = useState<"json" | "csv">("json");
   const [filename, setFilename] = useState("sample-iocs.json");
@@ -76,10 +80,20 @@ export default function IngestionsPage() {
   const [error, setError] = useState<string | null>(null);
 
   const loadRuns = useCallback(async () => {
-    const res = await fetch("/api/ingestions", { cache: "no-store" });
-    if (res.ok) {
+    setRunsError(null);
+    setRunsLoading(true);
+    try {
+      const res = await fetch("/api/ingestions", { cache: "no-store" });
+      if (!res.ok) {
+        setRunsError("Failed to load ingestion run history.");
+        return;
+      }
       const json = await res.json();
       setRuns(json.items);
+    } catch {
+      setRunsError("Network error while loading ingestion run history.");
+    } finally {
+      setRunsLoading(false);
     }
   }, []);
 
@@ -88,9 +102,20 @@ export default function IngestionsPage() {
   }, [loadRuns]);
 
   async function inspectRun(id: string) {
-    const res = await fetch(`/api/ingestions/${id}`, { cache: "no-store" });
-    if (res.ok) {
+    setInspectingId(id);
+    setInspectError(null);
+    try {
+      const res = await fetch(`/api/ingestions/${id}`, { cache: "no-store" });
+      if (!res.ok) {
+        const json = await res.json().catch(() => null);
+        setInspectError(json?.message ?? "Failed to load ingestion run details.");
+        return;
+      }
       setSelectedRun(await res.json());
+    } catch {
+      setInspectError("Network error while loading ingestion run details.");
+    } finally {
+      setInspectingId(null);
     }
   }
 
@@ -157,7 +182,7 @@ export default function IngestionsPage() {
                   setFilename("sample-mixed.json");
                   setContent(SAMPLE_JSON);
                 }}
-                className="btn-secondary px-2 py-1 text-[11px]"
+                className="btn-secondary h-11 sm:h-7 px-2.5 text-[11px]"
               >
                 Sample JSON
               </button>
@@ -168,7 +193,7 @@ export default function IngestionsPage() {
                   setFilename("sample-mixed.csv");
                   setContent(SAMPLE_CSV);
                 }}
-                className="btn-secondary px-2 py-1 text-[11px]"
+                className="btn-secondary h-11 sm:h-7 px-2.5 text-[11px]"
               >
                 Sample CSV
               </button>
@@ -217,7 +242,7 @@ export default function IngestionsPage() {
                   id="ingest-format"
                   value={format}
                   onChange={(e) => setFormat(e.target.value as "json" | "csv")}
-                  className="field-input w-full h-9 px-2.5 text-[13px]"
+                  className="field-input w-full h-11 sm:h-9 px-2.5 text-[13px]"
                 >
                   <option value="json">JSON array</option>
                   <option value="csv">CSV with header</option>
@@ -236,7 +261,7 @@ export default function IngestionsPage() {
                   required
                   value={filename}
                   onChange={(e) => setFilename(e.target.value)}
-                  className="field-input w-full h-9 px-2.5 text-[13px]"
+                  className="field-input w-full h-11 sm:h-9 px-2.5 text-[13px]"
                 />
               </div>
             </div>
@@ -253,7 +278,7 @@ export default function IngestionsPage() {
                 type="text"
                 value={defaultSource}
                 onChange={(e) => setDefaultSource(e.target.value)}
-                className="field-input w-full h-9 px-2.5 text-[13px]"
+                className="field-input w-full h-11 sm:h-9 px-2.5 text-[13px]"
               />
             </div>
 
@@ -278,7 +303,7 @@ export default function IngestionsPage() {
             <button
               type="submit"
               disabled={submitting || !content.trim()}
-              className="btn-primary w-full h-9 text-[13px] inline-flex items-center justify-center gap-2"
+              className="btn-primary w-full h-11 sm:h-9 text-[13px] inline-flex items-center justify-center gap-2"
             >
               <FileUp className="w-4 h-4" aria-hidden="true" />
               {submitting ? "Processing ingestion..." : "Run ingestion"}
@@ -288,6 +313,12 @@ export default function IngestionsPage() {
 
         {/* History + Row-level Outcomes */}
         <section className="xl:col-span-3 space-y-6">
+          {inspectError && (
+            <div role="alert" className="banner-err px-4 py-2.5 text-[12px]">
+              {inspectError}
+            </div>
+          )}
+
           {selectedRun && (
             <div>
               <div className="swiss-section-head">
@@ -319,7 +350,7 @@ export default function IngestionsPage() {
                         <td className="py-2.5 pr-3 tabular-nums text-[var(--ink-muted)]">
                           #{item.rowNumber}
                         </td>
-                        <td className="py-2.5 pr-3 font-mono-code text-[var(--ink-primary)] break-all">
+                        <td className="py-2.5 pr-3 font-mono-code text-[var(--ink-primary)] break-words [overflow-wrap:anywhere]">
                           {item.rawValue}
                         </td>
                         <td className="py-2.5 pr-3">
@@ -331,7 +362,7 @@ export default function IngestionsPage() {
                           ) : item.indicator ? (
                             <Link
                               href={`/indicators/${item.indicator.id}`}
-                              className="text-[var(--accent)] font-medium hover:underline"
+                              className="text-[var(--accent)] font-medium hover:underline inline-flex items-center min-h-[44px] sm:min-h-0"
                             >
                               View IOC
                             </Link>
@@ -356,9 +387,26 @@ export default function IngestionsPage() {
                 {runs.length} runs
               </span>
             </div>
-            {runs.length === 0 ? (
+            {runsError && (
+              <div role="alert" className="banner-err px-4 py-2.5 text-[12px] flex items-center justify-between gap-3 my-3">
+                <span>{runsError}</span>
+                <button type="button" onClick={loadRuns} className="btn-secondary h-11 sm:h-8 px-3 text-[12px] shrink-0">
+                  Retry
+                </button>
+              </div>
+            )}
+            {runsLoading ? (
+              <div className="divide-y divide-[var(--border-hairline)] border-b border-[var(--border-hairline)]" aria-busy="true" aria-label="Loading ingestion history">
+                {[0, 1].map((idx) => (
+                  <div key={idx} className="py-3.5 flex items-center gap-4">
+                    <div className="h-4 w-40 rounded-[2px] bg-[var(--bg-subtle)] animate-pulse" />
+                    <div className="h-4 flex-1 rounded-[2px] bg-[var(--bg-subtle)] animate-pulse" />
+                  </div>
+                ))}
+              </div>
+            ) : runs.length === 0 ? (
               <div className="py-8 text-center text-[12px] text-[var(--ink-muted)] border-b border-[var(--border-hairline)]">
-                No ingestion runs recorded yet.
+                {runsError ? "Unable to load ingestion history. Use Retry above." : "No ingestion runs recorded yet."}
               </div>
             ) : (
               <div className="overflow-x-auto">
@@ -370,7 +418,7 @@ export default function IngestionsPage() {
                       <th className="py-2.5 pr-3 font-medium whitespace-nowrap">Status</th>
                       <th className="py-2.5 pr-3 font-medium whitespace-nowrap">Acc / Dup / Rej</th>
                       <th className="py-2.5 pr-3 font-medium whitespace-nowrap">Started</th>
-                      <th className="py-2.5 text-right font-medium whitespace-nowrap">Audit</th>
+                      <th className="py-2.5 pl-3 text-right font-medium whitespace-nowrap sticky right-0 bg-[var(--bg-ground)] border-l border-[var(--border-hairline)] sm:border-l-0">Audit</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[var(--border-hairline)]">
@@ -392,13 +440,14 @@ export default function IngestionsPage() {
                         <td className="py-2.5 pr-3 tabular-nums text-[var(--ink-muted)] whitespace-nowrap">
                           {formatLocalTime(run.startedAt)}
                         </td>
-                        <td className="py-2.5 text-right">
+                        <td className="py-2.5 pl-3 text-right sticky right-0 bg-[var(--bg-ground)] border-l border-[var(--border-hairline)] sm:border-l-0">
                           <button
                             type="button"
+                            disabled={inspectingId === run.id}
                             onClick={() => inspectRun(run.id)}
-                            className="text-[var(--accent)] font-medium hover:underline cursor-pointer"
+                            className="text-[var(--accent)] font-medium hover:underline cursor-pointer inline-flex items-center justify-end min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 disabled:opacity-50"
                           >
-                            Inspect
+                            {inspectingId === run.id ? "Loading..." : "Inspect"}
                           </button>
                         </td>
                       </tr>

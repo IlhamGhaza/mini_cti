@@ -64,9 +64,12 @@ export default function IndicatorDetailPage() {
   const { id } = useParams<{ id: string }>();
   const [ioc, setIoc] = useState<IndicatorDetail | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [enriching, setEnriching] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [relSaving, setRelSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   const [editStatus, setEditStatus] = useState("active");
   const [editSeverity, setEditSeverity] = useState("medium");
@@ -85,16 +88,25 @@ export default function IndicatorDetailPage() {
   });
 
   const load = useCallback(async () => {
+    setLoadError(null);
     try {
       const res = await fetch(`/api/indicators/${id}`, { cache: "no-store" });
-      if (res.ok) {
-        const data: IndicatorDetail = await res.json();
-        setIoc(data);
-        setEditStatus(data.status);
-        setEditSeverity(data.severity);
-        setEditConfidence(data.confidence);
-        setEditNotes(data.notes ?? "");
+      if (res.status === 404) {
+        setIoc(null);
+        return;
       }
+      if (!res.ok) {
+        setLoadError("Failed to load indicator details.");
+        return;
+      }
+      const data: IndicatorDetail = await res.json();
+      setIoc(data);
+      setEditStatus(data.status);
+      setEditSeverity(data.severity);
+      setEditConfidence(data.confidence);
+      setEditNotes(data.notes ?? "");
+    } catch {
+      setLoadError("Network error while loading indicator details.");
     } finally {
       setLoading(false);
     }
@@ -108,6 +120,7 @@ export default function IndicatorDetailPage() {
     e.preventDefault();
     setSaving(true);
     setMessage(null);
+    setError(null);
     try {
       const res = await fetch(`/api/indicators/${id}`, {
         method: "PATCH",
@@ -119,10 +132,15 @@ export default function IndicatorDetailPage() {
           notes: editNotes,
         }),
       });
-      if (res.ok) {
-        setMessage("Indicator metadata updated.");
-        await load();
+      if (!res.ok) {
+        const json = await res.json().catch(() => null);
+        setError(json?.message ?? "Failed to update indicator metadata.");
+        return;
       }
+      setMessage("Indicator metadata updated.");
+      await load();
+    } catch {
+      setError("Network error while updating indicator metadata.");
     } finally {
       setSaving(false);
     }
@@ -131,14 +149,20 @@ export default function IndicatorDetailPage() {
   async function handleEnrich() {
     setEnriching(true);
     setMessage(null);
+    setError(null);
     try {
       const res = await fetch(`/api/indicators/${id}/enrich`, {
         method: "POST",
       });
-      if (res.ok) {
-        setMessage("Enrichment completed with provider provenance recorded.");
-        await load();
+      if (!res.ok) {
+        const json = await res.json().catch(() => null);
+        setError(json?.message ?? "Failed to run enrichment.");
+        return;
       }
+      setMessage("Enrichment completed with provider provenance recorded.");
+      await load();
+    } catch {
+      setError("Network error while running enrichment.");
     } finally {
       setEnriching(false);
     }
@@ -146,16 +170,23 @@ export default function IndicatorDetailPage() {
 
   async function handleAddRel(e: React.FormEvent) {
     e.preventDefault();
+    setRelSaving(true);
     setMessage(null);
-    const res = await fetch("/api/graph", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        indicatorId: id,
-        ...relForm,
-      }),
-    });
-    if (res.ok) {
+    setError(null);
+    try {
+      const res = await fetch("/api/graph", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          indicatorId: id,
+          ...relForm,
+        }),
+      });
+      if (!res.ok) {
+        const json = await res.json().catch(() => null);
+        setError(json?.message ?? "Failed to add evidenced relationship.");
+        return;
+      }
       setShowRelForm(false);
       setRelForm({
         entityType: "campaign",
@@ -168,13 +199,34 @@ export default function IndicatorDetailPage() {
       });
       setMessage("Evidenced relationship added.");
       await load();
+    } catch {
+      setError("Network error while adding relationship.");
+    } finally {
+      setRelSaving(false);
     }
   }
 
   if (loading) {
     return (
-      <div className="text-[13px] text-[var(--ink-muted)] py-8">
-        Loading indicator...
+      <div className="space-y-4 py-4" aria-busy="true" aria-label="Loading indicator">
+        <div className="h-6 w-56 rounded-[2px] bg-[var(--bg-subtle)] animate-pulse" />
+        <div className="h-4 w-96 max-w-full rounded-[2px] bg-[var(--bg-subtle)] animate-pulse" />
+        <div className="h-48 w-full rounded-[3px] bg-[var(--bg-subtle)] animate-pulse" />
+      </div>
+    );
+  }
+  if (loadError && !ioc) {
+    return (
+      <div className="space-y-3 py-8">
+        <div role="alert" className="banner-err px-4 py-3 text-[13px] flex items-center justify-between gap-3">
+          <span>{loadError}</span>
+          <button type="button" onClick={load} className="btn-secondary h-11 sm:h-8 px-3 text-[12px] shrink-0">
+            Retry
+          </button>
+        </div>
+        <Link href="/indicators" className="text-[13px] text-[var(--accent)] underline inline-flex items-center min-h-[44px] sm:min-h-0">
+          Back to indicators
+        </Link>
       </div>
     );
   }
@@ -184,7 +236,7 @@ export default function IndicatorDetailPage() {
         <p className="text-[13px] font-medium" style={{ color: "var(--sev-critical)" }}>
           Indicator not found.
         </p>
-        <Link href="/indicators" className="text-[13px] text-[var(--accent)] underline">
+        <Link href="/indicators" className="text-[13px] text-[var(--accent)] underline inline-flex items-center min-h-[44px] sm:min-h-0">
           Back to indicators
         </Link>
       </div>
@@ -196,7 +248,7 @@ export default function IndicatorDetailPage() {
       <div>
         <Link
           href="/indicators"
-          className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[var(--ink-muted)] hover:text-[var(--ink-primary)] mb-3"
+          className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[var(--ink-muted)] hover:text-[var(--ink-primary)] mb-3 min-h-[44px] sm:min-h-0"
         >
           <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
           Back to indicators
@@ -206,7 +258,7 @@ export default function IndicatorDetailPage() {
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2.5">
               <IocTypeBadge type={ioc.type} />
-              <h1 className="text-[20px] font-semibold font-mono-code text-[var(--ink-primary)] break-all">
+              <h1 className="text-[20px] font-semibold font-mono-code text-[var(--ink-primary)] break-words [overflow-wrap:anywhere]">
                 {ioc.value}
               </h1>
               <SeverityBadge severity={ioc.severity} />
@@ -230,7 +282,7 @@ export default function IndicatorDetailPage() {
             type="button"
             onClick={handleEnrich}
             disabled={enriching}
-            className="btn-primary h-8 px-3.5 text-[13px] inline-flex items-center gap-2 self-start sm:self-auto shrink-0"
+            className="btn-primary h-11 sm:h-8 px-3.5 text-[13px] inline-flex items-center gap-2 self-start sm:self-auto shrink-0"
           >
             <RefreshCw
               className={`w-3.5 h-3.5 ${enriching ? "animate-spin" : ""}`}
@@ -240,6 +292,12 @@ export default function IndicatorDetailPage() {
           </button>
         </div>
       </div>
+
+      {error && (
+        <div role="alert" className="banner-err px-4 py-2.5 text-[12px]">
+          {error}
+        </div>
+      )}
 
       {message && (
         <div role="status" className="banner-info px-4 py-2.5 text-[12px]">
@@ -267,7 +325,7 @@ export default function IndicatorDetailPage() {
                 id="meta-status"
                 value={editStatus}
                 onChange={(e) => setEditStatus(e.target.value)}
-                className="field-input w-full h-9 px-2.5 text-[13px]"
+                className="field-input w-full h-11 sm:h-9 px-2.5 text-[13px]"
               >
                 <option value="active">Active (eligible for correlation)</option>
                 <option value="under_review">Under review</option>
@@ -287,7 +345,7 @@ export default function IndicatorDetailPage() {
                   id="meta-sev"
                   value={editSeverity}
                   onChange={(e) => setEditSeverity(e.target.value)}
-                  className="field-input w-full h-9 px-2.5 text-[13px]"
+                  className="field-input w-full h-11 sm:h-9 px-2.5 text-[13px]"
                 >
                   <option value="informational">Informational</option>
                   <option value="low">Low</option>
@@ -301,7 +359,7 @@ export default function IndicatorDetailPage() {
                   htmlFor="meta-conf"
                   className="block text-[12px] font-medium text-[var(--ink-secondary)] mb-1"
                 >
-                  Confidence (0–100)
+                  Confidence (0-100)
                 </label>
                 <input
                   id="meta-conf"
@@ -310,7 +368,7 @@ export default function IndicatorDetailPage() {
                   max={100}
                   value={editConfidence}
                   onChange={(e) => setEditConfidence(Number(e.target.value))}
-                  className="field-input w-full h-9 px-2.5 text-[13px] tabular-nums"
+                  className="field-input w-full h-11 sm:h-9 px-2.5 text-[13px] tabular-nums"
                 />
               </div>
             </div>
@@ -332,7 +390,7 @@ export default function IndicatorDetailPage() {
             <button
               type="submit"
               disabled={saving}
-              className="btn-secondary w-full h-8 text-[13px] inline-flex items-center justify-center gap-1.5"
+              className="btn-secondary w-full h-11 sm:h-8 text-[13px] inline-flex items-center justify-center gap-1.5"
             >
               <Save className="w-3.5 h-3.5" aria-hidden="true" />
               {saving ? "Saving..." : "Save changes"}
@@ -408,7 +466,7 @@ export default function IndicatorDetailPage() {
             <button
               type="button"
               onClick={() => setShowRelForm((v) => !v)}
-              className="btn-secondary h-7 px-2.5 text-[12px] inline-flex items-center gap-1"
+              className="btn-secondary h-11 sm:h-7 px-2.5 text-[12px] inline-flex items-center gap-1"
             >
               <Plus className="w-3.5 h-3.5" aria-hidden="true" />
               Add link
@@ -420,67 +478,112 @@ export default function IndicatorDetailPage() {
               onSubmit={handleAddRel}
               className="surface-card p-3.5 space-y-2.5 bg-[var(--bg-subtle)]"
             >
-              <div className="grid grid-cols-2 gap-2">
-                <select
-                  value={relForm.entityType}
-                  onChange={(e) =>
-                    setRelForm({ ...relForm, entityType: e.target.value })
-                  }
-                  className="field-input h-8 px-2 text-[12px]"
-                >
-                  <option value="campaign">Campaign</option>
-                  <option value="malware">Malware</option>
-                  <option value="threat_actor">Threat actor</option>
-                  <option value="tool">Tool</option>
-                  <option value="infrastructure">Infrastructure</option>
-                </select>
-                <select
-                  value={relForm.relationshipType}
-                  onChange={(e) =>
-                    setRelForm({ ...relForm, relationshipType: e.target.value })
-                  }
-                  className="field-input h-8 px-2 text-[12px]"
-                >
-                  <option value="indicates">indicates</option>
-                  <option value="part_of">part_of</option>
-                  <option value="communicates_with">communicates_with</option>
-                  <option value="attributed_to">attributed_to</option>
-                  <option value="drops">drops</option>
-                </select>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label
+                    htmlFor="rel-entity-type"
+                    className="block text-[12px] font-medium text-[var(--ink-secondary)] mb-1"
+                  >
+                    Entity type
+                  </label>
+                  <select
+                    id="rel-entity-type"
+                    value={relForm.entityType}
+                    onChange={(e) =>
+                      setRelForm({ ...relForm, entityType: e.target.value })
+                    }
+                    className="field-input w-full h-11 sm:h-8 px-2 text-[12px]"
+                  >
+                    <option value="campaign">Campaign</option>
+                    <option value="malware">Malware</option>
+                    <option value="threat_actor">Threat actor</option>
+                    <option value="tool">Tool</option>
+                    <option value="infrastructure">Infrastructure</option>
+                  </select>
+                </div>
+                <div>
+                  <label
+                    htmlFor="rel-type"
+                    className="block text-[12px] font-medium text-[var(--ink-secondary)] mb-1"
+                  >
+                    Relationship type
+                  </label>
+                  <select
+                    id="rel-type"
+                    value={relForm.relationshipType}
+                    onChange={(e) =>
+                      setRelForm({ ...relForm, relationshipType: e.target.value })
+                    }
+                    className="field-input w-full h-11 sm:h-8 px-2 text-[12px]"
+                  >
+                    <option value="indicates">indicates</option>
+                    <option value="part_of">part_of</option>
+                    <option value="communicates_with">communicates_with</option>
+                    <option value="attributed_to">attributed_to</option>
+                    <option value="drops">drops</option>
+                  </select>
+                </div>
               </div>
-              <input
-                type="text"
-                required
-                placeholder="Threat entity name (e.g. Demo Campaign)"
-                value={relForm.entityName}
-                onChange={(e) =>
-                  setRelForm({ ...relForm, entityName: e.target.value })
-                }
-                className="field-input w-full h-8 px-2.5 text-[12px]"
-              />
-              <input
-                type="text"
-                required
-                placeholder="Source name"
-                value={relForm.sourceName}
-                onChange={(e) =>
-                  setRelForm({ ...relForm, sourceName: e.target.value })
-                }
-                className="field-input w-full h-8 px-2.5 text-[12px]"
-              />
-              <textarea
-                required
-                minLength={5}
-                rows={2}
-                placeholder="Evidence supporting this relationship (required)"
-                value={relForm.evidence}
-                onChange={(e) =>
-                  setRelForm({ ...relForm, evidence: e.target.value })
-                }
-                className="field-input w-full px-2.5 py-1.5 text-[12px]"
-              />
-              <div className="flex items-center justify-between pt-1">
-                <label className="inline-flex items-center gap-1.5 text-[12px] text-[var(--ink-secondary)]">
+              <div>
+                <label
+                  htmlFor="rel-entity-name"
+                  className="block text-[12px] font-medium text-[var(--ink-secondary)] mb-1"
+                >
+                  Threat entity name
+                </label>
+                <input
+                  id="rel-entity-name"
+                  type="text"
+                  required
+                  placeholder="e.g. Demo Campaign"
+                  value={relForm.entityName}
+                  onChange={(e) =>
+                    setRelForm({ ...relForm, entityName: e.target.value })
+                  }
+                  className="field-input w-full h-11 sm:h-8 px-2.5 text-[12px]"
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor="rel-source"
+                  className="block text-[12px] font-medium text-[var(--ink-secondary)] mb-1"
+                >
+                  Source name
+                </label>
+                <input
+                  id="rel-source"
+                  type="text"
+                  required
+                  placeholder="e.g. Manual Analyst Assessment"
+                  value={relForm.sourceName}
+                  onChange={(e) =>
+                    setRelForm({ ...relForm, sourceName: e.target.value })
+                  }
+                  className="field-input w-full h-11 sm:h-8 px-2.5 text-[12px]"
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor="rel-evidence"
+                  className="block text-[12px] font-medium text-[var(--ink-secondary)] mb-1"
+                >
+                  Supporting evidence
+                </label>
+                <textarea
+                  id="rel-evidence"
+                  required
+                  minLength={5}
+                  rows={2}
+                  placeholder="Evidence supporting this relationship (required)"
+                  value={relForm.evidence}
+                  onChange={(e) =>
+                    setRelForm({ ...relForm, evidence: e.target.value })
+                  }
+                  className="field-input w-full px-2.5 py-1.5 text-[12px]"
+                />
+              </div>
+              <div className="flex items-center justify-between pt-1 gap-2">
+                <label className="inline-flex items-center gap-2 text-[12px] text-[var(--ink-secondary)] min-h-[44px] sm:min-h-0 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={relForm.isDemo}
@@ -490,8 +593,12 @@ export default function IndicatorDetailPage() {
                   />
                   Mark as demo
                 </label>
-                <button type="submit" className="btn-primary h-7 px-3 text-[12px]">
-                  Save link
+                <button
+                  type="submit"
+                  disabled={relSaving}
+                  className="btn-primary h-11 sm:h-7 px-3 text-[12px]"
+                >
+                  {relSaving ? "Saving..." : "Save link"}
                 </button>
               </div>
             </form>
@@ -555,7 +662,7 @@ export default function IndicatorDetailPage() {
                 >
                   <div className="min-w-0">
                     <div className="text-[13px] font-medium text-[var(--ink-primary)]">
-                      {inc.event.agentName} — Rule {inc.event.ruleId} (level{" "}
+                      {inc.event.agentName} | Rule {inc.event.ruleId} (level{" "}
                       {inc.wazuhRuleLevel})
                     </div>
                     <div className="text-[11px] text-[var(--ink-muted)] font-mono-code">
@@ -569,7 +676,7 @@ export default function IndicatorDetailPage() {
                     <StatusBadge status={inc.status} />
                     <Link
                       href={`/incidents/${inc.id}`}
-                      className="text-[12px] font-medium text-[var(--accent)] hover:underline"
+                      className="text-[12px] font-medium text-[var(--accent)] hover:underline inline-flex items-center min-h-[44px] sm:min-h-0"
                     >
                       Open
                     </Link>

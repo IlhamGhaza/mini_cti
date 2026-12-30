@@ -75,6 +75,7 @@ export default function IncidentDetailPage() {
   const { id } = useParams<{ id: string }>();
   const [inc, setInc] = useState<IncidentDetail | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [status, setStatus] = useState("under_review");
   const [reason, setReason] = useState("");
   const [notes, setNotes] = useState("");
@@ -83,15 +84,24 @@ export default function IncidentDetailPage() {
   const [feedback, setFeedback] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
 
   const load = useCallback(async () => {
+    setLoadError(null);
     try {
       const res = await fetch(`/api/incidents/${id}`, { cache: "no-store" });
-      if (res.ok) {
-        const data: IncidentDetail = await res.json();
-        setInc(data);
-        setStatus(data.status);
-        setReason(data.dispositionReason ?? "");
-        setNotes(data.analystNotes ?? "");
+      if (res.status === 404) {
+        setInc(null);
+        return;
       }
+      if (!res.ok) {
+        setLoadError("Failed to load incident details.");
+        return;
+      }
+      const data: IncidentDetail = await res.json();
+      setInc(data);
+      setStatus(data.status);
+      setReason(data.dispositionReason ?? "");
+      setNotes(data.analystNotes ?? "");
+    } catch {
+      setLoadError("Network error while loading incident details.");
     } finally {
       setLoading(false);
     }
@@ -131,8 +141,25 @@ export default function IncidentDetailPage() {
 
   if (loading) {
     return (
-      <div className="text-[13px] text-[var(--ink-muted)] py-8">
-        Loading incident...
+      <div className="space-y-4 py-4" aria-busy="true" aria-label="Loading incident">
+        <div className="h-6 w-48 rounded-[2px] bg-[var(--bg-subtle)] animate-pulse" />
+        <div className="h-4 w-80 max-w-full rounded-[2px] bg-[var(--bg-subtle)] animate-pulse" />
+        <div className="h-40 w-full rounded-[3px] bg-[var(--bg-subtle)] animate-pulse" />
+      </div>
+    );
+  }
+  if (loadError && !inc) {
+    return (
+      <div className="space-y-3 py-8">
+        <div role="alert" className="banner-err px-4 py-3 text-[13px] flex items-center justify-between gap-3">
+          <span>{loadError}</span>
+          <button type="button" onClick={load} className="btn-secondary h-11 sm:h-8 px-3 text-[12px] shrink-0">
+            Retry
+          </button>
+        </div>
+        <Link href="/incidents" className="text-[13px] text-[var(--accent)] underline inline-flex items-center min-h-[44px] sm:min-h-0">
+          Back to queue
+        </Link>
       </div>
     );
   }
@@ -142,7 +169,7 @@ export default function IncidentDetailPage() {
         <p className="text-[13px]" style={{ color: "var(--sev-critical)" }}>
           Incident not found.
         </p>
-        <Link href="/incidents" className="text-[13px] text-[var(--accent)] underline">
+        <Link href="/incidents" className="text-[13px] text-[var(--accent)] underline inline-flex items-center min-h-[44px] sm:min-h-0">
           Back to queue
         </Link>
       </div>
@@ -159,7 +186,7 @@ export default function IncidentDetailPage() {
       `- **Status:** ${inc.status.toUpperCase()}${inc.dispositionReason ? ` (${inc.dispositionReason})` : ""}`,
       `- **Event Timestamp (UTC):** ${inc.event.eventTimestamp}`,
       `- **Affected Asset / Agent:** ${inc.event.agentName}${inc.event.agentId ? ` (ID ${inc.event.agentId})` : ""}`,
-      `- **Wazuh Alert:** Rule ${inc.event.ruleId} (Level ${inc.wazuhRuleLevel}) — ${inc.event.ruleDescription ?? "N/A"}`,
+      `- **Wazuh Alert:** Rule ${inc.event.ruleId} (Level ${inc.wazuhRuleLevel}): ${inc.event.ruleDescription ?? "N/A"}`,
       `- **Wazuh Document ID:** ${inc.event.externalId} (Index: ${inc.event.indexName ?? "N/A"})`,
       ``,
       `## Matched Indicator of Compromise`,
@@ -181,9 +208,16 @@ export default function IncidentDetailPage() {
       inc.analystNotes?.trim() || "(No analyst notes recorded yet)",
     ].join("\n");
 
-    await navigator.clipboard.writeText(brief);
-    setCopiedBrief(true);
-    setTimeout(() => setCopiedBrief(false), 2200);
+    try {
+      await navigator.clipboard.writeText(brief);
+      setCopiedBrief(true);
+      setTimeout(() => setCopiedBrief(false), 2200);
+    } catch {
+      setFeedback({
+        kind: "err",
+        text: "Clipboard access denied. Copy the brief manually or use Export JSON.",
+      });
+    }
   }
 
   function handleExportJson() {
@@ -204,7 +238,7 @@ export default function IncidentDetailPage() {
       <div>
         <Link
           href="/incidents"
-          className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[var(--ink-muted)] hover:text-[var(--ink-primary)] mb-3"
+          className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[var(--ink-muted)] hover:text-[var(--ink-primary)] mb-3 min-h-[44px] sm:min-h-0"
         >
           <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
           Back to potential incidents
@@ -246,7 +280,7 @@ export default function IncidentDetailPage() {
             <button
               type="button"
               onClick={handleCopyEscalationBrief}
-              className="btn-secondary h-8 px-3 text-[12px] inline-flex items-center gap-1.5"
+              className="btn-secondary h-11 sm:h-8 px-3 text-[12px] inline-flex items-center gap-1.5"
             >
               <Copy className="w-3.5 h-3.5" aria-hidden="true" />
               {copiedBrief ? "Copied brief" : "Copy escalation brief"}
@@ -254,7 +288,7 @@ export default function IncidentDetailPage() {
             <button
               type="button"
               onClick={handleExportJson}
-              className="btn-secondary h-8 px-3 text-[12px] inline-flex items-center gap-1.5"
+              className="btn-secondary h-11 sm:h-8 px-3 text-[12px] inline-flex items-center gap-1.5"
             >
               <Download className="w-3.5 h-3.5" aria-hidden="true" />
               Export JSON
@@ -295,19 +329,19 @@ export default function IncidentDetailPage() {
             <div className="py-2 grid grid-cols-3 gap-2">
               <dt className="text-[var(--ink-muted)]">Wazuh rule</dt>
               <dd className="col-span-2 font-medium text-[var(--ink-primary)]">
-                Rule {inc.event.ruleId} (level {inc.event.ruleLevel}) — {inc.event.ruleDescription}
+                Rule {inc.event.ruleId} (level {inc.event.ruleLevel}){inc.event.ruleDescription ? `: ${inc.event.ruleDescription}` : ""}
               </dd>
             </div>
             <div className="py-2 grid grid-cols-3 gap-2">
               <dt className="text-[var(--ink-muted)]">Wazuh doc ID</dt>
-              <dd className="col-span-2 font-mono-code break-all text-[var(--ink-primary)]">
+              <dd className="col-span-2 font-mono-code break-words [overflow-wrap:anywhere] text-[var(--ink-primary)]">
                 {inc.event.externalId}
               </dd>
             </div>
             <div className="py-2 grid grid-cols-3 gap-2">
               <dt className="text-[var(--ink-muted)]">Index</dt>
               <dd className="col-span-2 font-mono-code text-[var(--ink-primary)]">
-                {inc.event.indexName ?? "—"}
+                {inc.event.indexName ?? "-"}
               </dd>
             </div>
           </dl>
@@ -320,7 +354,7 @@ export default function IncidentDetailPage() {
             </h2>
             <Link
               href={`/indicators/${inc.indicator.id}`}
-              className="text-[12px] font-medium text-[var(--accent)] hover:underline"
+              className="text-[12px] font-medium text-[var(--accent)] hover:underline inline-flex items-center min-h-[44px] sm:min-h-0"
             >
               Open IOC detail
             </Link>
@@ -330,7 +364,7 @@ export default function IncidentDetailPage() {
               <dt className="text-[var(--ink-muted)]">Indicator</dt>
               <dd className="col-span-2 flex items-center gap-2 flex-wrap">
                 <IocTypeBadge type={inc.indicator.type} />
-                <span className="font-mono-code font-medium text-[var(--ink-primary)] break-all">
+                <span className="font-mono-code font-medium text-[var(--ink-primary)] break-words [overflow-wrap:anywhere]">
                   {inc.indicator.value}
                 </span>
               </dd>
@@ -395,7 +429,7 @@ export default function IncidentDetailPage() {
                   id="triage-status"
                   value={status}
                   onChange={(e) => setStatus(e.target.value)}
-                  className="field-input w-full h-9 px-2.5 text-[13px]"
+                  className="field-input w-full h-11 sm:h-9 px-2.5 text-[13px]"
                 >
                   <option value="new">New</option>
                   <option value="under_review">Under review</option>
@@ -418,7 +452,7 @@ export default function IncidentDetailPage() {
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
                   placeholder="e.g. Verified controlled synthetic test event..."
-                  className="field-input w-full h-9 px-2.5 text-[13px]"
+                  className="field-input w-full h-11 sm:h-9 px-2.5 text-[13px]"
                 />
               </div>
             </div>
@@ -443,7 +477,7 @@ export default function IncidentDetailPage() {
             <button
               type="submit"
               disabled={saving}
-              className="btn-primary h-9 px-4 text-[13px] inline-flex items-center gap-2"
+              className="btn-primary h-11 sm:h-9 px-4 text-[13px] inline-flex items-center gap-2"
             >
               <Save className="w-3.5 h-3.5" aria-hidden="true" />
               {saving ? "Saving decision..." : "Save triage decision"}
@@ -490,7 +524,7 @@ export default function IncidentDetailPage() {
         </ul>
 
         <details className="pt-1">
-          <summary className="text-[12px] font-medium text-[var(--accent)] cursor-pointer">
+          <summary className="text-[12px] font-medium text-[var(--accent)] cursor-pointer min-h-[44px] sm:min-h-0 flex items-center">
             Inspect raw Wazuh alert JSON
           </summary>
           <pre className="mt-2 p-3 rounded-[3px] bg-[var(--bg-subtle)] border border-[var(--border-hairline)] text-[11px] font-mono-code text-[var(--ink-primary)] overflow-x-auto max-h-80">

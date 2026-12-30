@@ -39,29 +39,50 @@ export default function WazuhEventsPage() {
   const [totalPages, setTotalPages] = useState(1);
   const [matchedOnly, setMatchedOnly] = useState(false);
   const [ruleFilter, setRuleFilter] = useState("");
+  const [debouncedRule, setDebouncedRule] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [syncing, setSyncing] = useState(false);
   const [syncMsg, setSyncMsg] = useState<string | null>(null);
   const [syncError, setSyncError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    const params = new URLSearchParams({
-      page: String(page),
-      pageSize: "20",
-    });
-    if (matchedOnly) params.set("matchedOnly", "true");
-    if (ruleFilter.trim()) params.set("ruleId", ruleFilter.trim());
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setDebouncedRule(ruleFilter.trim());
+      setPage(1);
+    }, 250);
+    return () => clearTimeout(t);
+  }, [ruleFilter]);
 
-    const res = await fetch(`/api/events?${params.toString()}`, {
-      cache: "no-store",
-    });
-    if (res.ok) {
+  const load = useCallback(async () => {
+    setLoading(true);
+    setLoadError(null);
+    try {
+      const params = new URLSearchParams({
+        page: String(page),
+        pageSize: "20",
+      });
+      if (matchedOnly) params.set("matchedOnly", "true");
+      if (debouncedRule) params.set("ruleId", debouncedRule);
+
+      const res = await fetch(`/api/events?${params.toString()}`, {
+        cache: "no-store",
+      });
+      if (!res.ok) {
+        setLoadError("Failed to load Wazuh events.");
+        return;
+      }
       const json = await res.json();
       setEvents(json.items);
       setTotal(json.pagination.total);
       setTotalPages(json.pagination.totalPages);
+    } catch {
+      setLoadError("Network error while loading Wazuh events.");
+    } finally {
+      setLoading(false);
     }
-  }, [page, matchedOnly, ruleFilter]);
+  }, [page, matchedOnly, debouncedRule]);
 
   useEffect(() => {
     load();
@@ -113,7 +134,7 @@ export default function WazuhEventsPage() {
             type="button"
             disabled={syncing}
             onClick={() => runSync("100100")}
-            className="btn-secondary h-8 px-3 text-[12px] inline-flex items-center"
+            className="btn-secondary h-11 sm:h-8 px-3 text-[12px] inline-flex items-center"
           >
             Sync rule 100100
           </button>
@@ -121,7 +142,7 @@ export default function WazuhEventsPage() {
             type="button"
             disabled={syncing}
             onClick={() => runSync()}
-            className="btn-primary h-8 px-3.5 text-[13px] inline-flex items-center gap-2"
+            className="btn-primary h-11 sm:h-8 px-3.5 text-[13px] inline-flex items-center gap-2"
           >
             <RefreshCw
               className={`w-3.5 h-3.5 ${syncing ? "animate-spin" : ""}`}
@@ -131,6 +152,15 @@ export default function WazuhEventsPage() {
           </button>
         </div>
       </div>
+
+      {loadError && (
+        <div role="alert" className="banner-err px-4 py-2.5 text-[12px] flex items-center justify-between gap-3">
+          <span>{loadError}</span>
+          <button type="button" onClick={load} className="btn-secondary h-11 sm:h-8 px-3 text-[12px] shrink-0">
+            Retry
+          </button>
+        </div>
+      )}
 
       {syncMsg && (
         <div role="status" className="banner-ok px-4 py-2.5 text-[12px]">
@@ -148,15 +178,12 @@ export default function WazuhEventsPage() {
         <input
           type="text"
           value={ruleFilter}
-          onChange={(e) => {
-            setPage(1);
-            setRuleFilter(e.target.value);
-          }}
+          onChange={(e) => setRuleFilter(e.target.value)}
           placeholder="Filter by Rule ID (e.g. 100100)"
           aria-label="Filter by Wazuh Rule ID"
-          className="field-input h-9 px-3 text-[13px] w-60"
+          className="field-input h-11 sm:h-9 px-3 text-[13px] w-full sm:w-60"
         />
-        <label className="inline-flex items-center gap-2 text-[12px] font-medium text-[var(--ink-secondary)] cursor-pointer">
+        <label className="inline-flex items-center gap-2 text-[12px] font-medium text-[var(--ink-secondary)] cursor-pointer min-h-[44px] sm:min-h-0">
           <input
             type="checkbox"
             checked={matchedOnly}
@@ -180,42 +207,53 @@ export default function WazuhEventsPage() {
           </span>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[780px] border-collapse text-left text-[12px]">
-            <thead>
-              <tr className="border-b border-[var(--border-hairline)] text-[var(--ink-muted)]">
-                <th className="py-2.5 pr-2 w-7 whitespace-nowrap"></th>
-                <th className="py-2.5 pr-3 font-medium whitespace-nowrap">Timestamp</th>
-                <th className="py-2.5 pr-3 font-medium whitespace-nowrap">Agent</th>
-                <th className="py-2.5 pr-3 font-medium whitespace-nowrap">Wazuh rule</th>
-                <th className="py-2.5 pr-3 font-medium whitespace-nowrap">Extracted observables</th>
-                <th className="py-2.5 font-medium whitespace-nowrap">Correlation</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[var(--border-hairline)]">
-              {events.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="py-10 text-center text-[var(--ink-muted)]">
-                    No Wazuh events stored yet. Click <strong>Sync all alerts (24h)</strong> to fetch from Wazuh Indexer.
-                  </td>
+        {loading ? (
+          <div className="divide-y divide-[var(--border-hairline)] border-b border-[var(--border-hairline)]" aria-busy="true" aria-label="Loading Wazuh events">
+            {[0, 1, 2, 3].map((idx) => (
+              <div key={idx} className="py-3.5 flex items-center gap-4">
+                <div className="h-4 w-28 rounded-[2px] bg-[var(--bg-subtle)] animate-pulse" />
+                <div className="h-4 flex-1 rounded-[2px] bg-[var(--bg-subtle)] animate-pulse" />
+                <div className="h-4 w-20 rounded-[2px] bg-[var(--bg-subtle)] animate-pulse" />
+              </div>
+            ))}
+          </div>
+        ) : events.length === 0 ? (
+          <div className="py-10 text-center text-[13px] text-[var(--ink-muted)] border-b border-[var(--border-hairline)]">
+            {loadError
+              ? "Unable to load Wazuh events. Use Retry above."
+              : <>No Wazuh events stored yet. Click <strong>Sync all alerts (24h)</strong> to fetch from Wazuh Indexer.</>}
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[780px] border-collapse text-left text-[12px]">
+              <thead>
+                <tr className="border-b border-[var(--border-hairline)] text-[var(--ink-muted)]">
+                  <th className="py-2.5 pr-2 w-12 sm:w-8 whitespace-nowrap"><span className="sr-only">Expand</span></th>
+                  <th className="py-2.5 pr-3 font-medium whitespace-nowrap">Timestamp</th>
+                  <th className="py-2.5 pr-3 font-medium whitespace-nowrap">Agent</th>
+                  <th className="py-2.5 pr-3 font-medium whitespace-nowrap">Wazuh rule</th>
+                  <th className="py-2.5 pr-3 font-medium whitespace-nowrap">Extracted observables</th>
+                  <th className="py-2.5 font-medium whitespace-nowrap">Correlation</th>
                 </tr>
-              ) : (
-                events.map((ev) => {
+              </thead>
+              <tbody className="divide-y divide-[var(--border-hairline)]">
+                {events.map((ev) => {
                   const isOpen = expandedId === ev.id;
                   return (
                     <Fragment key={ev.id}>
                       <tr className="interactive-row">
-                        <td className="py-3 pr-2 align-top">
+                        <td className="py-1.5 sm:py-3 pr-2 align-top">
                           <button
                             type="button"
                             onClick={() => setExpandedId(isOpen ? null : ev.id)}
                             aria-label="Toggle raw Wazuh JSON"
-                            className="p-0.5 text-[var(--ink-muted)] hover:text-[var(--ink-primary)] cursor-pointer"
+                            aria-expanded={isOpen}
+                            className="h-11 w-11 sm:h-7 sm:w-7 inline-flex items-center justify-center text-[var(--ink-muted)] hover:text-[var(--ink-primary)] cursor-pointer"
                           >
                             {isOpen ? (
-                              <ChevronDown className="w-4 h-4" />
+                              <ChevronDown className="w-4 h-4" aria-hidden="true" />
                             ) : (
-                              <ChevronRight className="w-4 h-4" />
+                              <ChevronRight className="w-4 h-4" aria-hidden="true" />
                             )}
                           </button>
                         </td>
@@ -258,7 +296,7 @@ export default function WazuhEventsPage() {
                                 <Link
                                   key={inc.id}
                                   href={`/incidents/${inc.id}`}
-                                  className="inline-flex items-center gap-2 text-[var(--accent)] font-medium hover:underline"
+                                  className="inline-flex items-center gap-2 text-[var(--accent)] font-medium hover:underline min-h-[44px] sm:min-h-0"
                                 >
                                   <StatusBadge status={inc.status} />
                                   <span>View incident</span>
@@ -284,13 +322,13 @@ export default function WazuhEventsPage() {
                       )}
                     </Fragment>
                   );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
 
-        <div className="py-3 border-t border-[var(--border-hairline)] flex items-center justify-between text-[12px] text-[var(--ink-muted)]">
+        <div className="py-3 border-t border-[var(--border-hairline)] flex flex-wrap items-center justify-between gap-2 text-[12px] text-[var(--ink-muted)]">
           <span className="tabular-nums">
             Showing {events.length} of {total} events
           </span>
@@ -299,7 +337,7 @@ export default function WazuhEventsPage() {
               type="button"
               disabled={page <= 1}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="btn-secondary px-2.5 py-1 text-[12px]"
+              className="btn-secondary h-11 sm:h-8 px-3 text-[12px]"
             >
               Previous
             </button>
@@ -310,7 +348,7 @@ export default function WazuhEventsPage() {
               type="button"
               disabled={page >= totalPages}
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              className="btn-secondary px-2.5 py-1 text-[12px]"
+              className="btn-secondary h-11 sm:h-8 px-3 text-[12px]"
             >
               Next
             </button>
